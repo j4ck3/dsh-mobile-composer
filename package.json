@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-mobile-composer",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "private": true,
   "description": "Simplified, touch-sized message composer for DSH web on phones and installed app windows.",
   "type": "module",
@@ -11,7 +11,9 @@
     "./icon": "./icon.svg",
     "./client.model-page.js": "./client.model-page.js",
     "./client.swipe.js": "./client.swipe.js",
-    "./client.search.js": "./client.search.js"
+    "./client.search.js": "./client.search.js",
+    "./client.notify.js": "./client.notify.js",
+    "./client.sw.js": "./client.sw.js"
   },
   "files": [
     "index.js",
