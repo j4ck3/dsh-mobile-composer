@@ -1,0 +1,36 @@
+{
+  "name": "@local/dsh-mobile-composer",
+  "version": "2.17.0",
+  "private": true,
+  "description": "Simplified, touch-sized message composer for DSH web on phones and installed app windows.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./client.model-page.js": "./client.model-page.js",
+    "./client.swipe.js": "./client.swipe.js",
+    "./client.search.js": "./client.search.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "client.*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

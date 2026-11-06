@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mobile Composer",
+    "description": "Simplifies the message composer on phones: larger text, round touch-sized buttons, and a toggle that shows the permission and plan controls and the status line only when you need them. The chat header moves behind a hamburger menu so the transcript gets the full screen, and the session list gets a single top bar with the logo and icon buttons. Question cards scroll as a whole, so long questions never hide the answers."
+  }
+}

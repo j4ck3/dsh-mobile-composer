@@ -1,0 +1,15 @@
+- insert:
+    - id: dsh-mobile-composer
+      name: '@local/dsh-mobile-composer'
+
+# Turn on full-text session search. dsh-base mounts this row with
+# `openAt: never`, so the sidebar search matched titles and workspace names
+# only. The index is a separate derived SQLite file (never the session store);
+# it opens on the first search and indexes live and persisted sessions,
+# archived ones included. A patch replaces the row's whole config, so every
+# field this row needs is restated here.
+- id: session-query-sqlite
+  name: '@deepseek-ai/dsh-session-query-sqlite'
+  config:
+    path: !!js dshHomePath('session-search.db')
+    openAt: first-search
