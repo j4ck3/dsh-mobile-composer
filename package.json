@@ -13,7 +13,8 @@
     "./client.swipe.js": "./client.swipe.js",
     "./client.search.js": "./client.search.js",
     "./client.notify.js": "./client.notify.js",
-    "./client.sw.js": "./client.sw.js"
+    "./client.sw.js": "./client.sw.js",
+    "./client.scroll.js": "./client.scroll.js"
   },
   "files": [
     "index.js",

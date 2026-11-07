@@ -363,6 +363,7 @@ window.__ModuleLoader__.load({
         require.async('./client.swipe.js').then((m) => m.installSwipe(ctx), (e) => console.error('[dsh-mobile-composer] swipe failed to load', e));
         require.async('./client.search.js').then((m) => m.installSearch(ctx), (e) => console.error('[dsh-mobile-composer] search failed to load', e));
         require.async('./client.notify.js').then((m) => m.installNotify(ctx), (e) => console.error('[dsh-mobile-composer] notifications failed to load', e));
+        require.async('./client.scroll.js').then((m) => m.installScroll(ctx), (e) => console.error('[dsh-mobile-composer] infinite scroll failed to load', e));
         // No keyboard on opening a session. The composer focuses itself every
         // time its Session changes; on a phone that pops the keyboard over the
         // chat. Focus is kept only when the user's last touch was on the
