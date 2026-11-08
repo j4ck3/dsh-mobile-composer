@@ -200,15 +200,202 @@ window.__ModuleLoader__.load({
       '.mcomp-menu[aria-expanded="true"]{background:var(--dsw-specific-selector)}',
       '.mcomp-menu:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}',
       '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-menu,.pI_x6G_frame:not(:has(.pI_x6G_centerCol .wSkVaW_header)) .mcomp-menu{display:none}',
+
+      // ---- Claude-app look ----------------------------------------------
+      // Palette. Theme tokens arrive as inline styles on <body>, so the
+      // overrides need !important to win. Dark mode uses a neutral charcoal
+      // and light mode a warm off-white; --mc-* are this plugin's own fills.
+      'body[data-ds-dark-theme]{--dsw-alias-bg-base:#151515!important;--dsw-specific-sidebar-fill:#151515!important;background-color:#151515;--mc-card:#1e1e1e;--mc-fill:#2e2e2e;--mc-glass:rgba(38,38,38,.78);--mc-hair:rgba(255,255,255,.08);--mc-code-bg:rgba(255,255,255,.07);--mc-code-fg:#8fb8f6;--mc-bubble:#2a2a2a;--mc-quiet:#a3a3a3}',
+      'body{--mc-serif:ui-serif,"New York","Iowan Old Style",Georgia,"Noto Serif","Times New Roman",serif}',
+      'body:not([data-ds-dark-theme]){--dsw-alias-bg-base:#faf9f5!important;--dsw-specific-sidebar-fill:#faf9f5!important;background-color:#faf9f5;--mc-card:#ffffff;--mc-fill:#efede6;--mc-glass:rgba(255,255,255,.8);--mc-hair:rgba(0,0,0,.09);--mc-code-bg:rgba(0,0,0,.05);--mc-code-fg:#1f5fbf;--mc-bubble:#ecebe4;--mc-quiet:#6b6a66}',
+
+      // Floating top controls: round glass buttons over the transcript,
+      // which scrolls underneath and fades out behind them.
+      '.pI_x6G_frame .whalefab-button,.mcomp-pill{background:var(--mc-glass);border:1px solid var(--mc-hair);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 4px 18px rgba(0,0,0,.18)}',
+      '.pI_x6G_frame .whalefab-button{top:22px;left:12px;width:44px;height:44px;border-radius:999px}',
+      '.pI_x6G_frame .whalefab-mark{width:22px;height:22px}',
+      '.mcomp-pill{position:absolute;top:22px;right:12px;z-index:30;display:flex;align-items:center;box-sizing:border-box;height:44px;padding:0 3px;border-radius:999px}',
+      '.mcomp-pill .mcomp-menu,.mcomp-new{position:static;display:flex;align-items:center;justify-content:center;width:40px;height:38px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}',
+      '.mcomp-pill .mcomp-menu[aria-expanded="true"]{background:var(--mc-fill)}',
+      '.mcomp-new svg{width:20px;height:20px}',
+      '.mcomp-new:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}',
+      '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-pill,.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-fade{display:none}',
+      '.mcomp-fade{position:absolute;top:0;left:0;right:0;z-index:18;display:block;height:calc(env(safe-area-inset-top) + 92px);pointer-events:none;background:linear-gradient(var(--dsw-alias-bg-base) 55%,transparent)}',
+      '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:76px}',
+      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{top:76px;border-radius:20px;border-color:var(--mc-hair);background:var(--mc-card)}',
+
+      // Transcript: Claude-style reading column. Assistant prose is set in
+      // a serif at 15px; UI chrome and the user's own messages stay sans.
+      '.pI_x6G_centerCol .EvIC1a_scroll{padding-left:18px;padding-right:18px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5{font-family:var(--mc-serif);font-size:15px;line-height:24px;letter-spacing:-.003em}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 :is(h1,h2,h3,h4,h5,h6){font-family:var(--mc-serif);font-weight:600;letter-spacing:-.01em}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 h1{font-size:21px;line-height:28px;margin:24px 0 10px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 h2{font-size:19px;line-height:26px;margin:24px 0 10px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 h3{font-size:17px;line-height:24px;margin:20px 0 8px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 h4{font-size:15px;line-height:24px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 p{margin:12px 0}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 :where(ul,ol){margin:12px 0;padding-left:20px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 li:not(:first-child){margin-top:9px}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 li::marker{line-height:24px;color:var(--dsw-alias-label-primary)}',
+      '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 :not(pre)>code{padding:0 6px;border:1px solid var(--mc-hair);border-radius:6px;background:var(--mc-code-bg);color:var(--mc-code-fg);font-size:.85em!important;line-height:1.5}',
+      '.pXSMma_titleGroup>:first-child{font-family:var(--mc-serif);font-weight:500;letter-spacing:-.01em}',
+      '.pI_x6G_centerCol .Sixlwa_bubble{background:var(--mc-bubble);border-radius:20px;padding:9px 15px;font-size:15px;line-height:22px}',
+      // Response actions: a quiet, evenly spaced icon row without the clock.
+      '.pI_x6G_centerCol .TS9iAW_actions{gap:14px;margin-top:10px;margin-left:-6px}',
+      '.pI_x6G_centerCol .TS9iAW_actions :is(.xzv4MW_action,._8_XoUG_action){width:32px;height:32px;color:var(--mc-quiet)}',
+      '.pI_x6G_centerCol .TS9iAW_actions :is(.xzv4MW_action,._8_XoUG_action) svg{width:18px;height:18px}',
+      '.pI_x6G_centerCol .xzv4MW_timeEnd{display:none}',
+
+      // Composer: a soft rounded card with the text on top and a row of
+      // round filled buttons below: + and the model pill on the left, mic
+      // and a white send circle on the right.
+      '.uV2eYG_root{padding:0 10px max(6px,env(safe-area-inset-bottom))}',
+      '.uV2eYG_card{border-radius:28px;border:1px solid var(--mc-hair);background:var(--mc-card);padding:10px 0 0;gap:4px;font-size:17px;line-height:24px}',
+      '.uV2eYG_cardWorkspaceTrigger:after{border-radius:28px}',
+      '.uV2eYG_input{min-height:30px;padding:3px 14px 0 18px}',
+      '.uV2eYG_placeholder{inset:3px 14px auto 18px;color:var(--mc-quiet)}',
+      '.uV2eYG_hero .uV2eYG_input{min-height:52px}',
+      '.uV2eYG_row{padding:4px 8px 8px;gap:8px}',
+      '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls{gap:8px}',
+      '.uV2eYG_trailing{flex:1 1 auto;justify-content:flex-end}',
+      '.uV2eYG_standardControls{margin-right:auto}',
+      ':is(.uV2eYG_add,.mcomp-toggle,.uV2eYG_card .ddpbLW_trigger){width:36px;height:36px;border:none;border-radius:999px;background:var(--mc-fill);color:var(--dsw-alias-label-primary)}',
+      '.uV2eYG_add svg,.uV2eYG_card .ddpbLW_trigger svg{width:17px;height:17px}',
+      '.mcomp-toggle[aria-pressed="true"]{background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
+      '.uV2eYG_primary{width:36px;height:36px;background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
+      '.uV2eYG_primary svg{width:16px;height:16px}',
+      '.uV2eYG_primary:disabled{opacity:.55}',
+      '._7KE1Ra_trigger{height:36px;max-width:none;padding:0 13px;gap:5px;background:var(--mc-fill);font-size:14px}',
+      '[data-slot="conversation.input.model"],._7KE1Ra_root{flex:0 1 auto;min-width:0;max-width:100%}',
+      '._7KE1Ra_triggerIcon{display:none}',
+      '._7KE1Ra_triggerEffort{color:var(--mc-quiet)}',
+
+      // Resting composer: while the editor is not focused the card is one
+      // row, + then the text then mic and send, like the Claude app before
+      // you tap it. The row wrapper dissolves (display:contents) so its two
+      // groups sit beside the text, and the controls toggle and model pill
+      // hide. Focusing the editor restores text over buttons. Buttons taking
+      // focus do not count, so a tap on + or the mic never reflows the card
+      // under the finger. Attachments and an active recording keep the full
+      // layout.
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)){flex-direction:row;align-items:center;gap:6px;padding:6px}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_row{display:contents}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_tools{order:0;flex:none}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_scroll{order:1;flex:1 1 auto;min-width:0;max-height:24px;margin:0;overflow:hidden}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_trailing{order:2;flex:none}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) :is(.uV2eYG_standardControls,.uV2eYG_modes,[data-slot="conversation.input.left"]){display:none!important}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_input{min-height:24px;padding:0 4px}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_placeholder{inset:0 4px auto;white-space:nowrap;display:block}',
+    ];
+    // Desktop composer, Claude-web style: the visible box holds only the text
+    // and a return-glyph send button; the tool row sits under the box with +
+    // and mic on the left and the model and access mode as plain text on the
+    // right. The card element keeps its full height (so the stock overlay and
+    // menus still anchor to it); its background moves to a ::before that
+    // stops above the tool row. The row's group wrappers dissolve so slot
+    // occupants can be reordered; slot wrappers are display:contents, so
+    // `order` goes on their children. Same hashed-class caveat as above.
+    // Switch for the Claude-web desktop layout below. false restores the
+    // stock desktop composer, status line and message actions (mobile is
+    // unaffected); handy for comparing against stock.
+    const DESKTOP_LAYOUT_ON = true;
+    const DESKTOP = 'not ' + '((display-mode: standalone) or (display-mode: fullscreen) or (display-mode: minimal-ui) or ((hover:none) and (pointer:coarse)))';
+    const RETURN_ICON =
+      'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M16 4.5v5.5a2 2 0 0 1-2 2H4.5%27/%3E%3Cpath d=%27M8 8.5 4.5 12 8 15.5%27/%3E%3C/svg%3E")';
+    const desktopRules = [
+      // Sizes shared by the card, the tool row and the dock pinned over it.
+      '.uV2eYG_root{--mcd-row:30px;--mcd-gap:6px}',
+      '.uV2eYG_card{--mcd-return:' + RETURN_ICON + ';isolation:isolate;background:transparent;box-shadow:none;border-radius:0;padding:0;gap:var(--mcd-gap);font-size:14px;line-height:22px}',
+      '.uV2eYG_card::before{content:"";position:absolute;inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;z-index:-1;border-radius:16px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 24px rgba(0,0,0,.18);pointer-events:none}',
+      'body:not([data-ds-dark-theme]) .uV2eYG_card::before{box-shadow:0 0 0 1px rgba(0,0,0,.09),0 6px 24px rgba(0,0,0,.06)}',
+      '.uV2eYG_cardWorkspaceTrigger::after{inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;border-radius:16px}',
+      '.uV2eYG_scroll{margin:0;padding:0 48px 0 0}',
+      '.uV2eYG_input,.uV2eYG_hero .uV2eYG_input{min-height:46px;padding:11px 0 11px 18px}',
+      '.uV2eYG_placeholder{inset:11px 0 auto 18px}',
+      // Send (and stop) inside the box, bottom right.
+      '.uV2eYG_primary{position:absolute;right:9px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);width:30px;height:30px;transform:none;background:transparent;color:var(--dsw-alias-label-secondary)}',
+      '.uV2eYG_primary:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
+      '.uV2eYG_primary:disabled{opacity:.5}',
+      '.uV2eYG_primary[aria-label="Send message"] svg{display:none}',
+      '.uV2eYG_primary[aria-label="Send message"]::after{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--mcd-return) center/contain no-repeat;mask:var(--mcd-return) center/contain no-repeat}',
+      // Tool row under the box: + and mic, a spacer, then the right-hand text.
+      '.uV2eYG_row{height:var(--mcd-row);padding:0 2px;gap:2px;flex-wrap:nowrap;justify-content:flex-start}',
+      '.uV2eYG_row::before{content:"";order:2;flex:1 1 auto}',
+      '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls,.uV2eYG_modes{display:contents}',
+      '.uV2eYG_add{order:0;width:28px;height:28px;background:transparent}',
+      '.uV2eYG_add svg{width:16px;height:16px}',
+      '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
+      '.uV2eYG_activity{order:1}',
+      '.uV2eYG_activityExpanded{flex:1 1 auto}',
+      '[data-slot="conversation.input.left"]>*{order:1}',
+      '[data-slot="conversation.input.right"]>*{order:3}',
+      '[data-slot="conversation.input.model"]>*{order:4}',
+      '[data-slot="conversation.input.permission"]>*{order:5}',
+      '[data-slot="conversation.input.plan"]>*{order:6}',
+      // Model and access mode as plain text: no fill, icon or chevron.
+      ':is(._7KE1Ra_trigger,.iWlSmW_trigger){height:26px;padding:0 6px;background:transparent;font-size:13px;color:var(--dsw-alias-label-primary)}',
+      '._7KE1Ra_trigger>svg:last-child,.iWlSmW_triggerIcon,.iWlSmW_chevron{display:none}',
+      '._7KE1Ra_triggerEffort{margin-left:2px;color:var(--dsw-alias-label-tertiary)}',
+      // No chat header. Its views (Chat, Trajectory, ...) and the right
+      // sidebar toggle are in the right-click menu of the session rows in
+      // the left sidebar (client.views.js); the session title is the row.
+      // The header stays mounted but hidden: those icons drive its tabs, and
+      // the session row's own ⋯ menu covers the header's More actions.
+      // (A chunk's ?rev= follows this file; edit it to ship chunk changes.)
+      // The session rows' ⋯ button is hidden on desktop too; its entries are
+      // in the same right-click menu.
+      // wSkVaW_* are dsh-client-ui-conversation's hashed classes.
+      '.pI_x6G_centerCol .wSkVaW_header{display:none}',
+      // No per-message action row (copy, feedback, context jump, branch, turn
+      // usage, time) under assistant replies. The "Completed in" summary at
+      // the top of each turn stays.
+      '.pI_x6G_centerCol .TS9iAW_actions{display:none}',
+      // One-word placeholder. The stock text stays in the DOM (and in the
+      // editor's aria-label); only its rendering is swapped. The "choose a
+      // workspace" prompt on the trigger card keeps its stock text.
+      '.uV2eYG_card:not(.uV2eYG_cardWorkspaceTrigger) .uV2eYG_placeholder{font-size:0}',
+      '.uV2eYG_card:not(.uV2eYG_cardWorkspaceTrigger) .uV2eYG_placeholder::before{content:"Reply";font-size:14px}',
+      '.uV2eYG_hero .uV2eYG_card:not(.uV2eYG_cardWorkspaceTrigger) .uV2eYG_placeholder::before{content:"Ask"}',
+      // Status dock moves into the tool row, right after the mic. It stays a
+      // sibling of the card in the DOM, so it is pinned over the row by
+      // absolute position: card left edge (the card is centred and capped at
+      // the stock max width) plus the + and mic buttons. The pills show
+      // short labels (data-mcd-short, set by the dock effect below); a pill
+      // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
+      '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
+      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2 + 62px);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 62px - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
+      // In a narrow column (right sidebar open) items that do not fit wrap to
+      // a second line, which the fixed height clips, so whole items drop off
+      // the end instead of squeezing into each other.
+      '.uV2eYG_dock>*,.uV2eYG_dock [data-slot]>*,.uV2eYG_dock button[data-mcd-short]{flex:none}',
+      '.uV2eYG_root:has(.uV2eYG_activityExpanded) .uV2eYG_dock{display:none}',
+      '.uV2eYG_dock button[aria-haspopup="dialog"]:not([data-mcd-short]){display:none!important}',
+      '.uV2eYG_dock button[data-mcd-short]{height:24px;padding:0 6px!important;border-radius:6px!important;background:transparent!important;color:var(--dsw-alias-label-tertiary)!important;font-size:12px!important;line-height:24px!important;font-variant-numeric:tabular-nums;white-space:nowrap}',
+      '.uV2eYG_dock button[data-mcd-short]>*{display:none!important}',
+      '.uV2eYG_dock button[data-mcd-short]::after{content:attr(data-mcd-short)}',
+      // Progress rings. The context pill keeps its own stock ring (the SVG
+      // meter). The Claude 5-hour pill gets the same ring drawn in CSS: 14px
+      // box, circle of radius 5.5 with a 2px stroke (4.5px to 6.5px), track
+      // in border-l3 and the arc in the label colour from 12 o'clock.
+      '.uV2eYG_dock button[data-mcd-ring]{display:inline-flex!important;align-items:center;gap:5px}',
+      '.uV2eYG_dock .JObwrW_trigger[data-mcd-ring]>svg{display:block!important;flex:none}',
+      '.uV2eYG_dock .JObwrW_trigger[data-mcd-ring]>svg .JObwrW_fill{stroke:currentColor}',
+      '.uV2eYG_dock .dsh-subscription-usage-pill[data-mcd-ring]::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:conic-gradient(currentColor calc(var(--mcd-pct,0) * 1%),var(--dsw-alias-border-l3) 0);-webkit-mask:radial-gradient(circle,transparent 4.4px,#000 4.6px,#000 6.4px,transparent 6.6px);mask:radial-gradient(circle,transparent 4.4px,#000 4.6px,#000 6.4px,transparent 6.6px)}',
+      '.uV2eYG_dock button[data-mcd-short]:is(:hover,[aria-expanded="true"]){background:var(--dsw-alias-interactive-bg-hover)!important;color:var(--dsw-alias-label-primary)!important}',
     ];
     // The toggle only exists on mobile; desktop keeps the stock composer.
+    // dsh-mobile-ui styles its whale button only inside its mobile @media
+    // query, so on desktop it rendered as a bare grey <button> in the top-left
+    // corner; it is hidden there too. On mobile its own
+    // [data-sidebar-collapsed] rule is more specific and still shows it.
     // The sidebar slides in fast when it opens (keyframes live outside @media);
     // closing stays instant, and reduced-motion users get no slide.
     const css =
-      '.mcomp-toggle,.mcomp-menu{display:none}' +
+      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
+      (DESKTOP_LAYOUT_ON ? '@media ' + DESKTOP + '{' + desktopRules.join('') + '}' : '') +
       '@media (prefers-reduced-motion:reduce){.pI_x6G_sidebarCol,.wSkVaW_header{animation:none!important}}';
 
     // Model page and swipe gestures live in package-local chunks.
@@ -303,8 +490,83 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // Pencil-on-square glyph for New session.
+    const newIcon = h(
+      'svg',
+      { viewBox: '0 0 20 20', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+      h('path', { d: 'M9.5 3.5H6a2.5 2.5 0 0 0-2.5 2.5v8A2.5 2.5 0 0 0 6 16.5h8a2.5 2.5 0 0 0 2.5-2.5v-3.5' }),
+      h('path', { d: 'M14.6 2.9a1.6 1.6 0 0 1 2.3 2.3L10.5 11.6 7.8 12.2l.6-2.7z' }),
+    );
+
+    // Top-right glass pill, Claude-app style: New session, then the chat
+    // header menu. New session starts a draft in the current workspace.
+    const makeTopPill = (startSession) =>
+      function TopPill() {
+        return h(
+          'div',
+          { className: 'mcomp-pill' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'mcomp-new',
+              'aria-label': 'New session',
+              title: 'New session',
+              onClick: () => {
+                setHeaderOpen(false);
+                startSession();
+              },
+            },
+            newIcon,
+          ),
+          h(HeaderMenu),
+        );
+      };
+
+    // Hidden dock entry carrying tool-call statistics for the Session
+    // statistics panel (filled in by the desktop status row effect). Turns
+    // and steps come from the whole-log sessionStats projection. Tool calls
+    // are counted from the tool-call blocks of the loaded transcript window;
+    // when that window holds fewer steps than the projection counts (a long
+    // or compacted Session), the count is marked partial.
+    function ToolStats({ useChat, useProjection }) {
+      const nodes = useChat((s) => s.legacy.nodes);
+      const projected = useProjection('sessionStats');
+      const value = React.useMemo(() => {
+        let steps = 0;
+        let tools = 0;
+        const turns = new Set();
+        const byName = new Map();
+        for (const node of nodes ?? []) {
+          if (node.kind !== 'assistant') continue;
+          steps += 1;
+          turns.add(node.turn);
+          for (const block of node.blocks ?? []) {
+            if (block.kind !== 'tool-call') continue;
+            tools += 1;
+            byName.set(block.name, (byName.get(block.name) ?? 0) + 1);
+          }
+        }
+        const totalSteps = projected?.steps ?? steps;
+        const top = [...byName].sort((a, b) => b[1] - a[1]).slice(0, 3);
+        return JSON.stringify({
+          turns: projected?.turns ?? turns.size,
+          steps: totalSteps,
+          tools,
+          partial: steps < totalSteps,
+          top,
+        });
+      }, [nodes, projected]);
+      return h('span', { hidden: true, 'data-mcd-tool-stats': value });
+    }
+
+    // Background fade under the floating top controls.
+    function TopFade() {
+      return h('div', { className: 'mcomp-fade', 'aria-hidden': true });
+    }
+
     return {
-      inject: ['slots', 'layout'],
+      inject: ['slots', 'layout', 'uiWorkspace'],
       apply(ctx) {
         ctx.effect(() => {
           document.documentElement.toggleAttribute(ATTR, readExpanded());
@@ -323,9 +585,26 @@ window.__ModuleLoader__.load({
         ctx.effect(
           () =>
             ctx.slots.inject('shell.overlay', () =>
-              ctx.slots.register({ name: 'shell.overlay', id: 'mobile-composer-header-menu', order: 10, label: 'Chat header menu' }, HeaderMenu),
+              ctx.slots.register(
+                { name: 'shell.overlay', id: 'mobile-composer-header-menu', order: 10, label: 'New session and chat header menu' },
+                makeTopPill(() => ctx.uiWorkspace.startSession()),
+              ),
             ),
-          'dsh-mobile-composer: header menu button',
+          'dsh-mobile-composer: top pill',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('conversation.composer.dock', () =>
+              ctx.slots.register({ name: 'conversation.composer.dock', id: 'mobile-composer-tool-stats', order: 100, label: 'Tool call statistics' }, ToolStats),
+            ),
+          'dsh-mobile-composer: tool call statistics',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('shell.overlay', () =>
+              ctx.slots.register({ name: 'shell.overlay', id: 'mobile-composer-top-fade', order: -10, label: 'Top fade' }, TopFade),
+            ),
+          'dsh-mobile-composer: top fade',
         );
         // The dropped-down header closes again on a tap in the transcript or
         // the sidebar (which also covers switching Session), after picking a
@@ -358,12 +637,18 @@ window.__ModuleLoader__.load({
           };
         }, 'dsh-mobile-composer: header menu dismissal');
         // Load the chunks; their effects attach to this plugin's context, so
-        // they are disposed with it.
+        // they are disposed with it. A chunk's ?rev= follows client.js, so a
+        // chunk-only change needs a client.js edit before browsers refetch it.
         require.async('./client.model-page.js').then((m) => m.installModelPage(ctx), (e) => console.error('[dsh-mobile-composer] model page failed to load', e));
         require.async('./client.swipe.js').then((m) => m.installSwipe(ctx), (e) => console.error('[dsh-mobile-composer] swipe failed to load', e));
         require.async('./client.search.js').then((m) => m.installSearch(ctx), (e) => console.error('[dsh-mobile-composer] search failed to load', e));
         require.async('./client.notify.js').then((m) => m.installNotify(ctx), (e) => console.error('[dsh-mobile-composer] notifications failed to load', e));
         require.async('./client.scroll.js').then((m) => m.installScroll(ctx), (e) => console.error('[dsh-mobile-composer] infinite scroll failed to load', e));
+        require.async('./client.questions.js').then((m) => m.installQuestions(ctx), (e) => console.error('[dsh-mobile-composer] question list failed to load', e));
+        // Right-click session menu (any window used with a mouse). v2.35.1
+        if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
+        // Desktop only: right-sidebar Stats tab (opened from the sidebar guide).
+        if (DESKTOP_LAYOUT_ON) require.async('./client.stats.js').then((m) => m.installStats(ctx), (e) => console.error('[dsh-mobile-composer] stats tab failed to load', e));
         // No keyboard on opening a session. The composer focuses itself every
         // time its Session changes; on a phone that pops the keyboard over the
         // chat. Focus is kept only when the user's last touch was on the
@@ -469,6 +754,149 @@ window.__ModuleLoader__.load({
           document.addEventListener('click', onClick, true);
           return () => document.removeEventListener('click', onClick, true);
         }, 'dsh-mobile-composer: new session closes the sidebar');
+        // Desktop status in the tool row: short labels for the dock pills and
+        // hover-to-open for their stock detail panels. Labels derive from each
+        // pill's aria-label, which the stock pill keeps current:
+        //   activity "1 turns 13 steps · 192 tok/s"      -> "192 tok/s"
+        //   usage    "1.4M tok · Cache hit 97%"          -> "1.4M tok"
+        //   subscription "Subscription usage · Claude 2h 47m 8% · …" -> "Claude 8%"
+        //   context  "12% of context used"               -> "Context 12%"
+        // (the first Claude segment is the 5-hour window). The Claude and
+        // context pills also get data-mcd-ring and --mcd-pct, which draw the
+        // stock context meter's progress ring in front of the label. Every stock pill
+        // gets a label, so each detail panel stays reachable on hover; a pill
+        // whose text no longer matches stays hidden by the CSS.
+        ctx.effect(() => {
+          if (!DESKTOP_LAYOUT_ON) return () => {};
+          const DOCK_PILL = '.uV2eYG_dock button[aria-haspopup="dialog"]';
+          const shortOf = (button) => {
+            const label = button.getAttribute('aria-label') ?? '';
+            const parts = label.split('·').map((part) => part.trim());
+            const stat = button.closest('[data-composer-stat]')?.getAttribute('data-composer-stat');
+            if (stat === 'activity') return parts.find((part) => /tok\/s$/.test(part)) ?? null;
+            if (stat === 'usage') return parts.find((part) => /tok$/.test(part)) ?? null;
+            if (button.closest('.JObwrW_root') !== null) {
+              const pct = label.match(/^(\d+(?:\.\d+)?)%/);
+              return pct ? { text: 'Context ' + pct[1] + '%', ring: Number(pct[1]) } : null;
+            }
+            if (button.classList.contains('dsh-subscription-usage-pill')) {
+              const claude = parts.find((part) => part.startsWith('Claude'));
+              const pct = claude?.match(/(\d+(?:\.\d+)?)%\s*$/);
+              return pct ? { text: 'Claude ' + pct[1] + '%', ring: Number(pct[1]) } : null;
+            }
+            return null;
+          };
+          // Extra rows at the top of the Session statistics panel: turns,
+          // steps, tool calls and the most used tools, read from the hidden
+          // ToolStats entry in the same dock. The stock panel re-measures its
+          // size, so it stays anchored above the pill as the rows are added.
+          const STATS_PANEL = '[role="dialog"] dl[data-session-stats-details]';
+          const rowsFor = (stats) => {
+            const rows = [
+              ['Turns', String(stats.turns)],
+              ['Steps', String(stats.steps)],
+              ['Tool calls', (stats.partial ? '≥ ' : '') + stats.tools],
+            ];
+            if (stats.top.length > 0) rows.push(['Top tools', stats.top.map(([name, n]) => name + ' ' + n).join(' · ')]);
+            return rows;
+          };
+          const augment = () => {
+            const dl = document.querySelector(STATS_PANEL);
+            if (dl === null) return;
+            const pill = document.querySelector('.uV2eYG_dock [data-composer-stat="activity"] button[aria-expanded="true"]');
+            const source = pill?.closest('.uV2eYG_dock')?.querySelector('[data-mcd-tool-stats]');
+            if (source == null) return;
+            let stats;
+            try {
+              stats = JSON.parse(source.getAttribute('data-mcd-tool-stats') ?? '');
+            } catch {
+              return;
+            }
+            const rows = rowsFor(stats);
+            const key = JSON.stringify(rows);
+            if (dl.getAttribute('data-mcd-rows') === key) return;
+            for (const old of dl.querySelectorAll('[data-mcd-row]')) old.remove();
+            const first = dl.firstChild;
+            for (const [term, value] of rows) {
+              const dt = document.createElement('dt');
+              const dd = document.createElement('dd');
+              dt.setAttribute('data-mcd-row', '');
+              dd.setAttribute('data-mcd-row', '');
+              dt.textContent = term;
+              dd.textContent = value;
+              dl.insertBefore(dt, first);
+              dl.insertBefore(dd, first);
+            }
+            dl.setAttribute('data-mcd-rows', key);
+          };
+          const label = () => {
+            for (const button of document.querySelectorAll(DOCK_PILL)) {
+              const found = shortOf(button);
+              const short = typeof found === 'string' ? found : found?.text ?? null;
+              const ring = typeof found === 'object' && found !== null ? String(Math.max(0, Math.min(100, found.ring))) : null;
+              if (short === null) button.removeAttribute('data-mcd-short');
+              else if (button.getAttribute('data-mcd-short') !== short) button.setAttribute('data-mcd-short', short);
+              if (ring === null) {
+                button.removeAttribute('data-mcd-ring');
+                button.style.removeProperty('--mcd-pct');
+              } else if (button.getAttribute('data-mcd-ring') !== ring) {
+                button.setAttribute('data-mcd-ring', ring);
+                button.style.setProperty('--mcd-pct', ring);
+              }
+            }
+            augment();
+          };
+          label();
+          const observer = new MutationObserver(label);
+          observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'aria-expanded', 'data-mcd-tool-stats'] });
+
+          // Hover opens a pill's panel (a stock click toggle); leaving both the
+          // pill and the open panel closes it after a short grace period, so
+          // the pointer can travel from the pill into the panel.
+          const desktop = window.matchMedia(DESKTOP);
+          const PANEL = '[role="dialog"]';
+          let open = null;
+          let closeTimer = 0;
+          const cancelClose = () => {
+            clearTimeout(closeTimer);
+            closeTimer = 0;
+          };
+          const closeOpen = () => {
+            cancelClose();
+            if (open?.isConnected && open.getAttribute('aria-expanded') === 'true') open.click();
+            open = null;
+          };
+          const onOver = (event) => {
+            if (!desktop.matches) return;
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            const pill = target.closest(DOCK_PILL + '[data-mcd-short]');
+            if (pill !== null) {
+              cancelClose();
+              if (open !== pill) closeOpen();
+              if (pill.getAttribute('aria-expanded') !== 'true') pill.click();
+              open = pill;
+              return;
+            }
+            if (open !== null && target.closest(PANEL) !== null) cancelClose();
+          };
+          const onOut = (event) => {
+            if (open === null) return;
+            const next = event.relatedTarget;
+            if (next instanceof Element && (next.closest(PANEL) !== null || next.closest(DOCK_PILL) === open)) return;
+            cancelClose();
+            closeTimer = setTimeout(closeOpen, 180);
+          };
+          document.addEventListener('pointerover', onOver);
+          document.addEventListener('pointerout', onOut);
+          return () => {
+            observer.disconnect();
+            document.removeEventListener('pointerover', onOver);
+            document.removeEventListener('pointerout', onOut);
+            cancelClose();
+            for (const button of document.querySelectorAll('[data-mcd-short]')) button.removeAttribute('data-mcd-short');
+          };
+        }, 'dsh-mobile-composer: desktop status row');
         // iOS zooms the page into any focused field under 16px and does not
         // zoom back, which pushed the whole UI off-screen. maximum-scale=1
         // stops that auto-zoom (iOS still allows pinch zoom). Touch only.
