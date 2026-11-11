@@ -4,6 +4,8 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 
 ## What it changes
 
+- **Claude-app look:** a charcoal background (warm off-white in light mode), assistant replies in a 17px serif with roomier lists and soft blue inline-code chips, a rounded composer card with round filled buttons (+, controls, model pill, mic, white send circle), a quieter response action row, and floating glass buttons at the top: the sidebar button on the left and a pill on the right with New session and the chat header menu. The transcript fades out under them.
+
 - **Composer:** 16px text (iOS Safari stops zooming on focus), round touch-sized buttons, and a toggle that shows the permission and plan controls and the status line only when you need them.
 - **Model picker:** a full-screen model page with search and the current model's reasoning-effort levels as a button row.
 - **Chat header:** moved behind a hamburger button, so the transcript gets the full screen.

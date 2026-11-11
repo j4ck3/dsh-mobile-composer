@@ -192,10 +192,10 @@ window.__ModuleLoader__.load({
       // centre column so sidebar chats keep their own header. The card only
       // shows while the sidebar is collapsed, so it never covers the sidebar.
       '.pI_x6G_centerCol .wSkVaW_header{display:none}',
-      '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:64px}',
-      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{display:grid;position:absolute;top:68px;left:8px;right:8px;z-index:19;height:auto;padding:8px 12px 6px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:mcomp-drop .14s cubic-bezier(.2,.8,.2,1)}',
+      '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:calc(env(safe-area-inset-top) + 48px)}',
+      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{display:grid;position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:8px;right:8px;z-index:19;height:auto;padding:8px 12px 6px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:mcomp-drop .14s cubic-bezier(.2,.8,.2,1)}',
       '.mcomp-menu,.whalefab-button{background:color-mix(in srgb,var(--dsw-alias-bg-base) 82%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
-      '.mcomp-menu{position:absolute;top:25.5px;right:10px;z-index:30;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:none;border-radius:10px;color:var(--dsw-alias-label-primary);cursor:pointer}',
+      '.mcomp-menu{position:absolute;top:calc(env(safe-area-inset-top) + 9.5px);right:max(10px,env(safe-area-inset-right));z-index:30;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:none;border-radius:10px;color:var(--dsw-alias-label-primary);cursor:pointer}',
       '.mcomp-menu svg{width:20px;height:20px}',
       '.mcomp-menu[aria-expanded="true"]{background:var(--dsw-specific-selector)}',
       '.mcomp-menu:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:2px}',
@@ -212,17 +212,36 @@ window.__ModuleLoader__.load({
       // Floating top controls: round glass buttons over the transcript,
       // which scrolls underneath and fades out behind them.
       '.pI_x6G_frame .whalefab-button,.mcomp-pill{background:var(--mc-glass);border:1px solid var(--mc-hair);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 4px 18px rgba(0,0,0,.18)}',
-      '.pI_x6G_frame .whalefab-button{top:22px;left:12px;width:44px;height:44px;border-radius:999px}',
+      '.pI_x6G_frame .whalefab-button{top:calc(env(safe-area-inset-top) + 6px);left:max(12px,env(safe-area-inset-left));width:44px;height:44px;border-radius:999px}',
       '.pI_x6G_frame .whalefab-mark{width:22px;height:22px}',
-      '.mcomp-pill{position:absolute;top:22px;right:12px;z-index:30;display:flex;align-items:center;box-sizing:border-box;height:44px;padding:0 3px;border-radius:999px}',
+      '.mcomp-pill{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:max(12px,env(safe-area-inset-right));z-index:30;display:flex;align-items:center;box-sizing:border-box;height:44px;padding:0 3px;border-radius:999px}',
       '.mcomp-pill .mcomp-menu,.mcomp-new{position:static;display:flex;align-items:center;justify-content:center;width:40px;height:38px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}',
       '.mcomp-pill .mcomp-menu[aria-expanded="true"]{background:var(--mc-fill)}',
       '.mcomp-new svg{width:20px;height:20px}',
       '.mcomp-new:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}',
       '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-pill,.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-fade{display:none}',
-      '.mcomp-fade{position:absolute;top:0;left:0;right:0;z-index:18;display:block;height:calc(env(safe-area-inset-top) + 92px);pointer-events:none;background:linear-gradient(var(--dsw-alias-bg-base) 55%,transparent)}',
-      '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:76px}',
-      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{top:76px;border-radius:20px;border-color:var(--mc-hair);background:var(--mc-card)}',
+      // Session name and output speed, always on screen: centred in the top
+      // bar between the whale button (left, 56px) and the glass pill (right,
+      // about 98px). The chat header that carries the title stays hidden and
+      // the status dock with the tok/s pill is folded away, so this is the
+      // only place both show. Click-through, like the rest of the overlay.
+      '.mcomp-title{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:64px;right:106px;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;height:44px;min-width:0;pointer-events:none;text-align:center}',
+      '.mcomp-title-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary);font-family:var(--mc-serif);font-size:15px;font-weight:500;line-height:20px;letter-spacing:-.01em}',
+      '.mcomp-title-tps{color:var(--mc-quiet);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap}',
+      '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-title{display:none}',
+      '.mcomp-fade{position:absolute;top:0;left:0;right:0;z-index:18;display:block;height:calc(env(safe-area-inset-top) + 76px);pointer-events:none;background:linear-gradient(var(--dsw-alias-bg-base) 55%,transparent)}',
+      '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:calc(env(safe-area-inset-top) + 60px)}',
+      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{top:calc(env(safe-area-inset-top) + 60px);border-radius:20px;border-color:var(--mc-hair);background:var(--mc-card)}',
+
+      // Edge to edge: index.js serves viewport-fit=cover and the
+      // black-translucent status bar, so on iOS the page starts under the
+      // status bar and the transcript scrolls up behind it. The floating
+      // controls, the fade and the open header card sit below the top
+      // inset; the composer keeps clear of the home indicator with a
+      // little less than the full bottom inset. Full-screen settings and
+      // the right panel pad themselves the same way.
+      '.VOzbGW_panel{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}',
+      '.pI_x6G_rightbarCol{box-sizing:border-box;padding-top:env(safe-area-inset-top)}',
 
       // Transcript: Claude-style reading column. Assistant prose is set in
       // a serif at 15px; UI chrome and the user's own messages stay sans.
@@ -249,7 +268,7 @@ window.__ModuleLoader__.load({
       // Composer: a soft rounded card with the text on top and a row of
       // round filled buttons below: + and the model pill on the left, mic
       // and a white send circle on the right.
-      '.uV2eYG_root{padding:0 10px max(6px,env(safe-area-inset-bottom))}',
+      '.uV2eYG_root{padding:0 10px max(6px,calc(env(safe-area-inset-bottom) - 12px))}',
       '.uV2eYG_card{border-radius:28px;border:1px solid var(--mc-hair);background:var(--mc-card);padding:10px 0 0;gap:4px;font-size:17px;line-height:24px}',
       '.uV2eYG_cardWorkspaceTrigger:after{border-radius:28px}',
       '.uV2eYG_input{min-height:30px;padding:3px 14px 0 18px}',
@@ -391,7 +410,7 @@ window.__ModuleLoader__.load({
     // The sidebar slides in fast when it opens (keyframes live outside @media);
     // closing stays instant, and reduced-motion users get no slide.
     const css =
-      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.whalefab-button{display:none}' +
+      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
@@ -560,6 +579,53 @@ window.__ModuleLoader__.load({
       return h('span', { hidden: true, 'data-mcd-tool-stats': value });
     }
 
+    // Top-bar title: the main Session's name and output speed. The overlay is
+    // root-scoped and has no Session, so a hidden dock entry of each composer
+    // publishes its Session's values here; only the composer inside the centre
+    // column counts, so a sidebar chat never takes over the title. The
+    // publisher token makes an unmount clear only its own values.
+    let topInfo = null; // { token, title, tps }
+    const topListeners = new Set();
+    const setTopInfo = (next) => {
+      topInfo = next;
+      for (const fn of topListeners) fn();
+    };
+    const subscribeTop = (fn) => {
+      topListeners.add(fn);
+      return () => topListeners.delete(fn);
+    };
+    const formatTps = (stats) => {
+      if (!stats || !(stats.decodeMs > 0) || !(stats.decodeTokens > 0)) return null;
+      const tps = stats.decodeTokens / (stats.decodeMs / 1000);
+      return (tps < 10 ? tps.toFixed(1) : String(Math.round(tps))) + ' tok/s';
+    };
+
+    function TopInfoSource({ sessionId, useSessions, useProjection }) {
+      const ref = React.useRef(null);
+      const title = useSessions((s) => s.byId[sessionId]?.displayTitle ?? '');
+      const tps = formatTps(useProjection('sessionStats'));
+      React.useLayoutEffect(() => {
+        if (ref.current?.closest('.pI_x6G_centerCol') == null) return undefined;
+        const token = {};
+        setTopInfo({ token, title, tps });
+        return () => {
+          if (topInfo?.token === token) setTopInfo(null);
+        };
+      }, [title, tps]);
+      return h('span', { ref, hidden: true });
+    }
+
+    function TopTitle() {
+      const info = React.useSyncExternalStore(subscribeTop, () => topInfo);
+      if (info === null || (info.title === '' && info.tps === null)) return null;
+      return h(
+        'div',
+        { className: 'mcomp-title' },
+        info.title !== '' && h('span', { className: 'mcomp-title-name' }, info.title),
+        info.tps !== null && h('span', { className: 'mcomp-title-tps' }, info.tps),
+      );
+    }
+
     // Background fade under the floating top controls.
     function TopFade() {
       return h('div', { className: 'mcomp-fade', 'aria-hidden': true });
@@ -598,6 +664,20 @@ window.__ModuleLoader__.load({
               ctx.slots.register({ name: 'conversation.composer.dock', id: 'mobile-composer-tool-stats', order: 100, label: 'Tool call statistics' }, ToolStats),
             ),
           'dsh-mobile-composer: tool call statistics',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('conversation.composer.dock', () =>
+              ctx.slots.register({ name: 'conversation.composer.dock', id: 'mobile-composer-top-info', order: 101, label: 'Top bar session title source' }, TopInfoSource),
+            ),
+          'dsh-mobile-composer: top title source',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('shell.overlay', () =>
+              ctx.slots.register({ name: 'shell.overlay', id: 'mobile-composer-top-title', order: 5, label: 'Session title and speed' }, TopTitle),
+            ),
+          'dsh-mobile-composer: top title',
         );
         ctx.effect(
           () =>
@@ -645,7 +725,7 @@ window.__ModuleLoader__.load({
         require.async('./client.notify.js').then((m) => m.installNotify(ctx), (e) => console.error('[dsh-mobile-composer] notifications failed to load', e));
         require.async('./client.scroll.js').then((m) => m.installScroll(ctx), (e) => console.error('[dsh-mobile-composer] infinite scroll failed to load', e));
         require.async('./client.questions.js').then((m) => m.installQuestions(ctx), (e) => console.error('[dsh-mobile-composer] question list failed to load', e));
-        // Right-click session menu (any window used with a mouse). v2.35.1
+        // Right-click session menu (any window used with a mouse). v2.36.1
         if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
         // Desktop only: right-sidebar Stats tab (opened from the sidebar guide).
         if (DESKTOP_LAYOUT_ON) require.async('./client.stats.js').then((m) => m.installStats(ctx), (e) => console.error('[dsh-mobile-composer] stats tab failed to load', e));
@@ -911,6 +991,61 @@ window.__ModuleLoader__.load({
             else meta.setAttribute('content', original);
           };
         }, 'dsh-mobile-composer: no input zoom');
+        // Full screen height in the installed iOS app. With viewport-fit=cover
+        // and the black-translucent status bar (index.js), iOS draws the page
+        // from the top of the screen but still sizes the layout viewport, and so
+        // every 100% / 100dvh height, as if the status bar took space: the app
+        // stops one status-bar height short of the bottom edge and leaves an
+        // empty strip there. When the window is the whole screen and comes up
+        // short by at most a status bar, html, body, #root and the full-screen
+        // settings panel are sized to the screen instead. Anything else (a
+        // browser tab, an iPad window smaller than the screen, an iOS release
+        // without the bug) leaves the stock height alone.
+        ctx.effect(() => {
+          // iOS only (navigator.standalone exists nowhere else): Android reports
+          // the screen including its navigation bar, so stretching to it there
+          // would push the composer under the bar.
+          if (navigator.standalone !== true) return () => {};
+          const root = document.documentElement;
+          const VAR = '--mcomp-app-h';
+          const style = document.createElement('style');
+          style.dataset.pluginCss = '@local/dsh-mobile-composer/app-height';
+          style.textContent =
+            'html[data-mcomp-app-h],html[data-mcomp-app-h] body,html[data-mcomp-app-h] #root{height:var(' + VAR + ')!important;min-height:var(' + VAR + ')}' +
+            'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}';
+          document.head.appendChild(style);
+          const fit = () => {
+            const landscape = window.matchMedia('(orientation: landscape)').matches;
+            const sw = window.screen.width;
+            const sh = window.screen.height;
+            const screenH = landscape ? Math.min(sw, sh) : Math.max(sw, sh);
+            const screenW = landscape ? Math.max(sw, sh) : Math.min(sw, sh);
+            const short = screenH - window.innerHeight;
+            const fullWidth = Math.abs(screenW - window.innerWidth) <= 1;
+            if (fullWidth && short > 0 && short <= 80) {
+              root.style.setProperty(VAR, screenH + 'px');
+              root.setAttribute('data-mcomp-app-h', '');
+            } else {
+              root.style.removeProperty(VAR);
+              root.removeAttribute('data-mcomp-app-h');
+            }
+          };
+          fit();
+          // Rotation reports the new size a moment after the event.
+          const onChange = () => {
+            fit();
+            setTimeout(fit, 250);
+          };
+          window.addEventListener('resize', onChange);
+          window.addEventListener('orientationchange', onChange);
+          return () => {
+            window.removeEventListener('resize', onChange);
+            window.removeEventListener('orientationchange', onChange);
+            root.style.removeProperty(VAR);
+            root.removeAttribute('data-mcomp-app-h');
+            style.remove();
+          };
+        }, 'dsh-mobile-composer: full app height');
         ctx.effect(() => {
           const tag = document.createElement('style');
           tag.dataset.pluginCss = '@local/dsh-mobile-composer';
