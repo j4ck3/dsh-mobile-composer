@@ -997,10 +997,17 @@ window.__ModuleLoader__.load({
         // every 100% / 100dvh height, as if the status bar took space: the app
         // stops one status-bar height short of the bottom edge and leaves an
         // empty strip there. When the window is the whole screen and comes up
-        // short by at most a status bar, html, body, #root and the full-screen
+        // short by at most a status bar, body, #root and the full-screen
         // settings panel are sized to the screen instead. Anything else (a
         // browser tab, an iPad window smaller than the screen, an iOS release
         // without the bug) leaves the stock height alone.
+        //
+        // body is pinned with position:fixed rather than given a taller flow
+        // height. A flow box taller than the window makes the document itself
+        // scroll by the status-bar height, a second scroll wrapped around the
+        // chat's own: a swipe moved the whole app first, then the transcript.
+        // Fixed boxes add no scrollable overflow to the document, so the
+        // transcript stays the only scroll.
         ctx.effect(() => {
           // iOS only (navigator.standalone exists nowhere else): Android reports
           // the screen including its navigation bar, so stretching to it there
@@ -1011,7 +1018,9 @@ window.__ModuleLoader__.load({
           const style = document.createElement('style');
           style.dataset.pluginCss = '@local/dsh-mobile-composer/app-height';
           style.textContent =
-            'html[data-mcomp-app-h],html[data-mcomp-app-h] body,html[data-mcomp-app-h] #root{height:var(' + VAR + ')!important;min-height:var(' + VAR + ')}' +
+            'html[data-mcomp-app-h]{overflow:hidden;overscroll-behavior:none}' +
+            'html[data-mcomp-app-h] body{position:fixed;top:0;left:0;right:0;height:var(' + VAR + ')!important;overflow:hidden;overscroll-behavior:none}' +
+            'html[data-mcomp-app-h] #root{height:100%!important}' +
             'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}';
           document.head.appendChild(style);
           const fit = () => {
