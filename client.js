@@ -1023,6 +1023,22 @@ window.__ModuleLoader__.load({
             'html[data-mcomp-app-h] #root{height:100%!important}' +
             'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}';
           document.head.appendChild(style);
+          // The workaround only applies when the page really runs under the
+          // status bar, which shows as a non-zero top safe-area inset. iOS 26
+          // starts the page below the status bar instead (top inset 0): the
+          // window is then shorter than the screen only because the status bar
+          // sits above it, innerHeight is already the true visible height, and
+          // stretching to the screen height pushes the bottom of the app,
+          // composer included, off the bottom edge. Measured on an iPhone with
+          // iOS 26.6.1: screen 852, window 793, top inset 0.
+          const topInset = () => {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+            document.body.appendChild(probe);
+            const value = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+            probe.remove();
+            return value;
+          };
           const fit = () => {
             const landscape = window.matchMedia('(orientation: landscape)').matches;
             const sw = window.screen.width;
@@ -1031,7 +1047,7 @@ window.__ModuleLoader__.load({
             const screenW = landscape ? Math.max(sw, sh) : Math.min(sw, sh);
             const short = screenH - window.innerHeight;
             const fullWidth = Math.abs(screenW - window.innerWidth) <= 1;
-            if (fullWidth && short > 0 && short <= 80) {
+            if (fullWidth && short > 0 && short <= 80 && topInset() > 0) {
               root.style.setProperty(VAR, screenH + 'px');
               root.setAttribute('data-mcomp-app-h', '');
             } else {
