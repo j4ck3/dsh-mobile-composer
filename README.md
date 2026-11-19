@@ -15,7 +15,7 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 - **Search:** sidebar search includes archived sessions while a query is typed, and tapping an archived result unarchives and opens it. Full-text message search is enabled by turning on `session-query-sqlite` in `cordis.patch.yml`.
 - **Keyboard:** stays down when a session opens and closes after a message is sent.
 - **Question cards:** the whole card scrolls, so a long question never hides the answers.
-- **Infinite scroll:** scrolling toward the top of a chat loads earlier history automatically, so the "Load earlier" button never needs a click. This applies on desktop too.
+- **Infinite scroll:** scrolling toward the top of a chat loads earlier history automatically, so the "Load earlier" button never needs a click. A page is requested only once scrolling has stopped, so a fling is never interrupted or thrown to another place. This applies on desktop too.
 - **Session notifications:** a "Notifications" button in the sidebar footer turns on a "Session finished" notification. It fires when a top-level session stops running while the app is in the background or unfocused, and tapping it opens that session. The page does the watching, so it only works while the page is alive: on iOS, that means the app is open or was left recently. It needs HTTPS (or localhost); on iOS it also needs version 16.4 or later and the app added to the home screen. Without a secure context the button does not appear.
 
 ## Install
