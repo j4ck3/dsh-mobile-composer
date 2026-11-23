@@ -39,8 +39,12 @@ window.__ModuleLoader__.load({
           if (event.touches.length !== 1 || !window.matchMedia(SCOPE).matches) return;
           const target = event.target;
           if (!(target instanceof Element)) return;
-          // Not inside our model page, dialogs or text being edited.
-          if (target.closest('.mcomp-page,[role="dialog"],input,textarea,[contenteditable="true"]') !== null) return;
+          // Not inside our model page, dialogs or text being edited. Since DSH
+          // 0.2.2 the sidebar itself is a modal dialog in drawer mode
+          // (narrow windows), so that one dialog still takes the gesture.
+          if (target.closest('.mcomp-page,input,textarea,[contenteditable="true"]') !== null) return;
+          const dialog = target.closest('[role="dialog"]');
+          if (dialog !== null && !dialog.matches('.hHd-Xa_root')) return;
           const inSidebar = target.closest('.pI_x6G_sidebarCol') !== null;
           const inChat = target.closest('.pI_x6G_centerCol') !== null;
           if (!inSidebar && !inChat) return;

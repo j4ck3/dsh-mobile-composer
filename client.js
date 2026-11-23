@@ -746,6 +746,7 @@ window.__ModuleLoader__.load({
         // they are disposed with it. A chunk's ?rev= follows client.js, so a
         // chunk-only change needs a client.js edit before browsers refetch it.
         require.async('./client.model-page.js').then((m) => m.installModelPage(ctx), (e) => console.error('[dsh-mobile-composer] model page failed to load', e));
+        // Swipe chunk: v2.38.2 accepts the 0.2.2 drawer sidebar (a modal dialog).
         require.async('./client.swipe.js').then((m) => m.installSwipe(ctx), (e) => console.error('[dsh-mobile-composer] swipe failed to load', e));
         require.async('./client.search.js').then((m) => m.installSearch(ctx), (e) => console.error('[dsh-mobile-composer] search failed to load', e));
         require.async('./client.notify.js').then((m) => m.installNotify(ctx), (e) => console.error('[dsh-mobile-composer] notifications failed to load', e));
