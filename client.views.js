@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({
       // With a mouse the row ⋯ button is gone (its entries live in the
       // right-click menu). It stays in the DOM, invisible, because that menu
       // drives it. Touch keeps it: data-mcv-mouse is set only by a mouse.
-      'html[data-mcv-mouse] [role="treeitem"][data-mcv-session] [class*="rowActions"]>span:has(>button):not(:has(.mcv-stamp)){position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}' +
+      'html[data-mcv-mouse] [role="treeitem"][data-mcv-session] :is([class*="rowActions"]>button[data-context-menu-trigger],[class*="rowActions"]>span:has(>button):not(:has(.mcv-stamp))){position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}' +
       // While the stock menu is opened only to be read or replayed, keep it
       // invisible and out of the way.
       'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;pointer-events:none!important}' +
@@ -102,7 +102,10 @@ window.__ModuleLoader__.load({
     // The ⋯ trigger is hidden by CSS; its menu is opened and read while
     // invisible (html[data-mcv-probing] hides the stock menu surface), so the
     // entries are whatever the stock menu offers for that row right now.
-    const ROW_TRIGGER = '[class*="rowActions"] > span > button[aria-haspopup], [class*="rowActions"] > span > button';
+    // DSH 0.2.2 puts the ⋯ button straight in rowActions; older builds wrap it
+    // in a span.
+    const ROW_TRIGGER =
+      '[class*="rowActions"] > button[data-context-menu-trigger], [class*="rowActions"] > span > button[aria-haspopup], [class*="rowActions"] > span > button';
     const STOCK_MENU = '[role="menu"]:not(.mcv-menu)';
     const triggerOf = (row) => row?.querySelector(ROW_TRIGGER) ?? null;
     const waitFor = (test, ms) =>
@@ -396,6 +399,8 @@ window.__ModuleLoader__.load({
           const row = target.closest(ROW);
           if (row === null) return;
           event.preventDefault();
+          // Keep the stock row menu closed; its entries are added below.
+          event.stopPropagation();
           const title = row.querySelector('[class*="_title"]')?.textContent.trim() ?? '';
           const base = {
             x: event.clientX,
@@ -419,9 +424,12 @@ window.__ModuleLoader__.load({
             (error) => console.error('[dsh-mobile-composer] reading the session actions failed', error),
           );
         };
-        document.addEventListener('contextmenu', onContext);
+        // Capture phase: since DSH 0.2.2 the stock row menu handles the
+        // contextmenu event on the row and stops it there, so a bubbling
+        // listener never sees it. Here the event is taken before React does.
+        document.addEventListener('contextmenu', onContext, true);
         return () => {
-          document.removeEventListener('contextmenu', onContext);
+          document.removeEventListener('contextmenu', onContext, true);
           document.removeEventListener('pointerdown', onPointer, true);
           document.removeEventListener('pointermove', onPointer, true);
           document.documentElement.removeAttribute('data-mcv-mouse');
