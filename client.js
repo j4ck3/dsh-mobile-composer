@@ -987,7 +987,15 @@ window.__ModuleLoader__.load({
             'html[data-mcomp-app-h]{overflow:hidden;overscroll-behavior:none}' +
             'html[data-mcomp-app-h] body{position:fixed;top:0;left:0;right:0;height:var(' + VAR + ')!important;overflow:hidden;overscroll-behavior:none}' +
             'html[data-mcomp-app-h] #root{height:100%!important}' +
-            'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}';
+            'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}' +
+            // DSH 0.2.2 made the composer seat a permanent compositing layer
+            // (will-change:transform on a sticky element) and clips the
+            // drawer-mode frame with overflow:clip instead of hidden. In the
+            // stretched app iOS painted neither below the old window height,
+            // so the composer was cut off one status bar above the bottom.
+            // Restore the 0.2.1 behaviour for both while stretched.
+            'html[data-mcomp-app-h] .pI_x6G_frame{overflow:hidden!important}' +
+            'html[data-mcomp-app-h] .wSkVaW_composerSeat{will-change:auto!important}';
           document.head.appendChild(style);
           // The workaround only applies when the page really runs under the
           // status bar, which shows as a non-zero top safe-area inset. iOS 26
