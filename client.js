@@ -272,6 +272,11 @@ window.__ModuleLoader__.load({
       // the right panel pad themselves the same way.
       '.VOzbGW_panel{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}',
       '.pI_x6G_rightbarCol{box-sizing:border-box;padding-top:env(safe-area-inset-top)}',
+      // DSH 0.2.2 opens the right panel (file preview and the other tabs) as
+      // an absolutely positioned layer at top:0 of that column, so the
+      // column's padding no longer reaches it and its tab header sat under
+      // the status bar, out of reach. Pad the panel itself.
+      '.P3OORG_panel{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}',
 
       // Transcript: Claude-style reading column. Assistant prose is set in
       // a serif at 15px; UI chrome and the user's own messages stay sans.
