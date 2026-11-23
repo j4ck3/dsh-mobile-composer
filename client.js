@@ -729,75 +729,11 @@ window.__ModuleLoader__.load({
         if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
         // Desktop only: right-sidebar Stats tab (opened from the sidebar guide).
         if (DESKTOP_LAYOUT_ON) require.async('./client.stats.js').then((m) => m.installStats(ctx), (e) => console.error('[dsh-mobile-composer] stats tab failed to load', e));
-        // No keyboard on opening a session. The composer focuses itself every
-        // time its Session changes; on a phone that pops the keyboard over the
-        // chat. Focus is kept only when the user's last touch was on the
-        // composer card (typing, +, controls) or on the model page (its pick
-        // returns focus on purpose); any other focus on the editor is undone.
-        //
-        // The keyboard also closes once a message is sent. A send is a tap on
-        // the primary button or Enter in the editor that leaves the editor
-        // empty; Enter that only adds a line and a tap on Stop keep the
-        // keyboard. The composer refocuses itself after sending, so focus is
-        // refused until the user touches the screen again.
-        ctx.effect(() => {
-          if (!window.matchMedia(SCOPE).matches) return () => {};
-          const EDITOR = '[role="textbox"][data-lexical-editor="true"]';
-          let lastTouch = { at: -Infinity, allowed: false };
-          let sentUntil = 0;
-          const textOf = (editor) => (editor.textContent ?? '').trim();
-          const watchSend = (editor) => {
-            if (textOf(editor) === '') return;
-            // Sending may finish after an await, so look a few times.
-            for (const delay of [60, 200, 500]) {
-              setTimeout(() => {
-                if (!editor.isConnected || textOf(editor) !== '') return;
-                sentUntil = performance.now() + 2000;
-                if (document.activeElement === editor) editor.blur();
-              }, delay);
-            }
-          };
-          const onPointerDown = (event) => {
-            const target = event.target;
-            const allowed = target instanceof Element && target.closest('.uV2eYG_card,.mcomp-page') !== null;
-            lastTouch = { at: performance.now(), allowed };
-            // A new touch on anything other than the send button ends the
-            // post-send block, so tapping the editor opens the keyboard.
-            if (!(target instanceof Element && target.closest('.uV2eYG_primary'))) sentUntil = 0;
-          };
-          const onClick = (event) => {
-            const target = event.target;
-            const button = target instanceof Element ? target.closest('.uV2eYG_primary') : null;
-            const editor = button?.closest('.uV2eYG_card')?.querySelector(EDITOR);
-            if (editor instanceof HTMLElement) watchSend(editor);
-          };
-          const onKeyDown = (event) => {
-            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-            const target = event.target;
-            if (target instanceof HTMLElement && target.matches(EDITOR)) watchSend(target);
-          };
-          const onFocusIn = (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLElement) || !target.matches(EDITOR)) return;
-            if (performance.now() >= sentUntil && lastTouch.allowed && performance.now() - lastTouch.at < 1500) return;
-            target.blur();
-          };
-          document.addEventListener('pointerdown', onPointerDown, true);
-          document.addEventListener('click', onClick, true);
-          document.addEventListener('keydown', onKeyDown, true);
-          document.addEventListener('focusin', onFocusIn, true);
-          return () => {
-            document.removeEventListener('pointerdown', onPointerDown, true);
-            document.removeEventListener('click', onClick, true);
-            document.removeEventListener('keydown', onKeyDown, true);
-            document.removeEventListener('focusin', onFocusIn, true);
-          };
-        }, 'dsh-mobile-composer: keyboard focus');
         // Opening the session menu (the sidebar, by the whale button or a
         // swipe) closes the keyboard: focus left in the chat, usually the
         // composer, is dropped. Focus inside the sidebar (its search field) is
-        // left alone. The focus guard above then keeps the composer from
-        // grabbing focus back, since the last touch was outside it.
+        // left alone. DSH does not refocus the composer on phones, so the
+        // keyboard stays down until the user taps the editor again.
         ctx.effect(() => {
           if (!window.matchMedia(SCOPE).matches) return () => {};
           const isOpen = () => document.querySelector('.pI_x6G_frame:not([data-sidebar-collapsed])') !== null;
