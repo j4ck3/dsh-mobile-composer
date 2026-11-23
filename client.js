@@ -263,13 +263,12 @@ window.__ModuleLoader__.load({
       '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:calc(env(safe-area-inset-top) + 60px)}',
       'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{top:calc(env(safe-area-inset-top) + 60px);border-radius:20px;border-color:var(--mc-hair);background:var(--mc-card)}',
 
-      // Edge to edge: index.js serves viewport-fit=cover and the
-      // black-translucent status bar, so on iOS the page starts under the
-      // status bar and the transcript scrolls up behind it. The floating
-      // controls, the fade and the open header card sit below the top
-      // inset; the composer keeps clear of the home indicator with a
-      // little less than the full bottom inset. Full-screen settings and
-      // the right panel pad themselves the same way.
+      // Safe areas: index.js serves viewport-fit=cover with the opaque
+      // status bar, so the top inset is 0 in the iOS app and the rules below
+      // pad by env(safe-area-inset-top) only where a device still reports
+      // one (landscape notch, other browsers). The composer keeps clear of
+      // the home indicator with a little less than the full bottom inset.
+      // Full-screen settings and the right panel pad themselves the same way.
       '.VOzbGW_panel{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}',
       '.pI_x6G_rightbarCol{box-sizing:border-box;padding-top:env(safe-area-inset-top)}',
       // DSH 0.2.2 opens the right panel (file preview and the other tabs) as
@@ -962,94 +961,6 @@ window.__ModuleLoader__.load({
             else meta.setAttribute('content', original);
           };
         }, 'dsh-mobile-composer: no input zoom');
-        // Full screen height in the installed iOS app. With viewport-fit=cover
-        // and the black-translucent status bar (index.js), iOS draws the page
-        // from the top of the screen but still sizes the layout viewport, and so
-        // every 100% / 100dvh height, as if the status bar took space: the app
-        // stops one status-bar height short of the bottom edge and leaves an
-        // empty strip there. When the window is the whole screen and comes up
-        // short by at most a status bar, body, #root and the full-screen
-        // settings panel are sized to the screen instead. Anything else (a
-        // browser tab, an iPad window smaller than the screen, an iOS release
-        // without the bug) leaves the stock height alone.
-        //
-        // body is pinned with position:fixed rather than given a taller flow
-        // height. A flow box taller than the window makes the document itself
-        // scroll by the status-bar height, a second scroll wrapped around the
-        // chat's own: a swipe moved the whole app first, then the transcript.
-        // Fixed boxes add no scrollable overflow to the document, so the
-        // transcript stays the only scroll.
-        ctx.effect(() => {
-          // iOS only (navigator.standalone exists nowhere else): Android reports
-          // the screen including its navigation bar, so stretching to it there
-          // would push the composer under the bar.
-          if (navigator.standalone !== true) return () => {};
-          const root = document.documentElement;
-          const VAR = '--mcomp-app-h';
-          const style = document.createElement('style');
-          style.dataset.pluginCss = '@local/dsh-mobile-composer/app-height';
-          style.textContent =
-            'html[data-mcomp-app-h]{overflow:hidden;overscroll-behavior:none}' +
-            'html[data-mcomp-app-h] body{position:fixed;top:0;left:0;right:0;height:var(' + VAR + ')!important;overflow:hidden;overscroll-behavior:none}' +
-            'html[data-mcomp-app-h] #root{height:100%!important}' +
-            'html[data-mcomp-app-h] .VOzbGW_panel{height:var(' + VAR + ')!important}' +
-            // DSH 0.2.2 made the composer seat a permanent compositing layer
-            // (will-change:transform on a sticky element) and clips the
-            // drawer-mode frame with overflow:clip instead of hidden. In the
-            // stretched app iOS painted neither below the old window height,
-            // so the composer was cut off one status bar above the bottom.
-            // Restore the 0.2.1 behaviour for both while stretched.
-            'html[data-mcomp-app-h] .pI_x6G_frame{overflow:hidden!important}' +
-            'html[data-mcomp-app-h] .wSkVaW_composerSeat{will-change:auto!important}';
-          document.head.appendChild(style);
-          // The workaround only applies when the page really runs under the
-          // status bar, which shows as a non-zero top safe-area inset. iOS 26
-          // starts the page below the status bar instead (top inset 0): the
-          // window is then shorter than the screen only because the status bar
-          // sits above it, innerHeight is already the true visible height, and
-          // stretching to the screen height pushes the bottom of the app,
-          // composer included, off the bottom edge. Measured on an iPhone with
-          // iOS 26.6.1: screen 852, window 793, top inset 0.
-          const topInset = () => {
-            const probe = document.createElement('div');
-            probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
-            document.body.appendChild(probe);
-            const value = parseFloat(getComputedStyle(probe).paddingTop) || 0;
-            probe.remove();
-            return value;
-          };
-          const fit = () => {
-            const landscape = window.matchMedia('(orientation: landscape)').matches;
-            const sw = window.screen.width;
-            const sh = window.screen.height;
-            const screenH = landscape ? Math.min(sw, sh) : Math.max(sw, sh);
-            const screenW = landscape ? Math.max(sw, sh) : Math.min(sw, sh);
-            const short = screenH - window.innerHeight;
-            const fullWidth = Math.abs(screenW - window.innerWidth) <= 1;
-            if (fullWidth && short > 0 && short <= 80 && topInset() > 0) {
-              root.style.setProperty(VAR, screenH + 'px');
-              root.setAttribute('data-mcomp-app-h', '');
-            } else {
-              root.style.removeProperty(VAR);
-              root.removeAttribute('data-mcomp-app-h');
-            }
-          };
-          fit();
-          // Rotation reports the new size a moment after the event.
-          const onChange = () => {
-            fit();
-            setTimeout(fit, 250);
-          };
-          window.addEventListener('resize', onChange);
-          window.addEventListener('orientationchange', onChange);
-          return () => {
-            window.removeEventListener('resize', onChange);
-            window.removeEventListener('orientationchange', onChange);
-            root.style.removeProperty(VAR);
-            root.removeAttribute('data-mcomp-app-h');
-            style.remove();
-          };
-        }, 'dsh-mobile-composer: full app height');
         ctx.effect(() => {
           const tag = document.createElement('style');
           tag.dataset.pluginCss = '@local/dsh-mobile-composer';

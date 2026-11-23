@@ -1,21 +1,27 @@
-// Host half: edge-to-edge page on iOS home-screen apps.
+// Host half: home-screen app tags for iOS.
 //
-// By default an installed iOS web app draws an opaque bar behind the status
-// bar and starts the page below it. `viewport-fit=cover` plus the
-// `black-translucent` status-bar style let the page run under the status bar
-// and the Dynamic Island; client.js pads the floating top controls, the
-// sidebar and full-screen pages by env(safe-area-inset-top) so nothing sits
-// under them. iOS reads the status-bar style when the app launches, so the
-// tags must be in the served index.html; a tag added later by script is
-// ignored. Desktop browsers report zero insets, so the tags change nothing
-// there.
+// The installed iOS web app gets `viewport-fit=cover` and the opaque `black`
+// status-bar style. The page starts below the status bar, so the window iOS
+// reports is the area the app really has, and the composer keeps clear of
+// the home indicator through env(safe-area-inset-bottom). iOS reads the
+// status-bar style when the app launches, so the tags must be in the served
+// index.html; a tag added later by script is ignored. Desktop browsers report
+// zero insets, so the tags change nothing there.
+//
+// Until 2.39.0 this served `black-translucent`, which draws the page under
+// the status bar. iOS then reports a window one status bar shorter than the
+// screen and leaves a strip at the bottom, which client.js covered by
+// stretching a fixed body to the screen height. Since DSH 0.2.2 adds
+// composited layers (the drawer sidebar, the right panel, the composer
+// seat), iOS clips that body to the reported window and the composer was
+// cut off at the bottom. The opaque style removes the cause instead.
 
 export const inject = ['webServer'];
 
 const STATUS_BAR =
   '<meta name="apple-mobile-web-app-capable" content="yes" />' +
   '<meta name="mobile-web-app-capable" content="yes" />' +
-  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />';
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black" />';
 
 /**
  * Add viewport-fit=cover to the viewport tag and the status-bar tags after it.
