@@ -24,7 +24,7 @@ Clone the repository, then install the directory as a bundle in your DSH profile
 
 ## Compatibility
 
-The composer, sidebar and header rules target the hashed CSS-module class names of DSH 0.2.1-rc.2 (for example `uV2eYG_*`, `hHd-Xa_*`, `YDXeBa_*`). A DSH upgrade that re-hashes them makes those rules stop applying without an error. Update the prefixes from the shipped `client.js` of the matching stock plugin.
+The composer, sidebar and header rules target the hashed CSS-module class names of DSH 0.2.2-rc.5 (for example `uV2eYG_*`, `hHd-Xa_*`, `YDXeBa_*`). A DSH upgrade that re-hashes or renames them makes those rules stop applying without an error. Update them from the shipped `client.js` of the matching stock plugin. The user message bubble is matched by its `data-message-bubble` attribute instead, since 0.2.2 moved it into a shared component.
 
 It is designed to run alongside [`@canary-builds/dsh-mobile-ui`](https://github.com/Canary-Builds/dsh-mobile-ui), which provides the floating sidebar button and collapses the sidebar when a session row is tapped.
 

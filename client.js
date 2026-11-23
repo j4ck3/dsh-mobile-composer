@@ -7,9 +7,10 @@
 // Selectors prefer the stable [data-slot] wrappers the slot renderer emits.
 // The composer card, row and buttons expose only CSS-module classes, so those
 // rules use the hashed names from dsh-client-ui-conversation (uV2eYG_*) and
-// dsh-client-ui-model-selection (_7KE1Ra_*) of DSH 0.2.1-rc.2. After a DSH
-// upgrade that re-hashes them, these rules silently stop applying; update the
-// prefixes from /plugins/@deepseek-ai/dsh-client-ui-conversation/client.js.
+// dsh-client-ui-model-selection (_7KE1Ra_*), checked against DSH 0.2.2-rc.5.
+// After a DSH upgrade that re-hashes or renames them, these rules silently
+// stop applying; update them from the shipped client.js of the stock plugin
+// (for example /plugins/@deepseek-ai/dsh-client-ui-conversation/client.js).
 window.__ModuleLoader__.load({
   id: '@local/dsh-mobile-composer',
   factory(require) {
@@ -258,7 +259,7 @@ window.__ModuleLoader__.load({
       '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 li::marker{line-height:24px;color:var(--dsw-alias-label-primary)}',
       '.pI_x6G_centerCol .hWmORq_body ._markdown_1ypvv_5 :not(pre)>code{padding:0 6px;border:1px solid var(--mc-hair);border-radius:6px;background:var(--mc-code-bg);color:var(--mc-code-fg);font-size:.85em!important;line-height:1.5}',
       '.pXSMma_titleGroup>:first-child{font-family:var(--mc-serif);font-weight:500;letter-spacing:-.01em}',
-      '.pI_x6G_centerCol .Sixlwa_bubble{background:var(--mc-bubble);border-radius:20px;padding:9px 15px;font-size:15px;line-height:22px}',
+      '.pI_x6G_centerCol [data-message-bubble]{background:var(--mc-bubble);border-radius:20px;padding:9px 15px;font-size:15px;line-height:22px}',
       // Response actions: a quiet, evenly spaced icon row without the clock.
       '.pI_x6G_centerCol .TS9iAW_actions{gap:14px;margin-top:10px;margin-left:-6px}',
       '.pI_x6G_centerCol .TS9iAW_actions :is(.xzv4MW_action,._8_XoUG_action){width:32px;height:32px;color:var(--mc-quiet)}',
