@@ -724,7 +724,6 @@ window.__ModuleLoader__.load({
         require.async('./client.swipe.js').then((m) => m.installSwipe(ctx), (e) => console.error('[dsh-mobile-composer] swipe failed to load', e));
         require.async('./client.search.js').then((m) => m.installSearch(ctx), (e) => console.error('[dsh-mobile-composer] search failed to load', e));
         require.async('./client.notify.js').then((m) => m.installNotify(ctx), (e) => console.error('[dsh-mobile-composer] notifications failed to load', e));
-        require.async('./client.scroll.js').then((m) => m.installScroll(ctx), (e) => console.error('[dsh-mobile-composer] infinite scroll failed to load', e));
         require.async('./client.questions.js').then((m) => m.installQuestions(ctx), (e) => console.error('[dsh-mobile-composer] question list failed to load', e));
         // Right-click session menu (any window used with a mouse). v2.36.1
         if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
