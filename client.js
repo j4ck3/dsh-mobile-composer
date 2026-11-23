@@ -77,6 +77,12 @@ window.__ModuleLoader__.load({
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed]{grid-template-columns:0px minmax(0,1fr) 0px!important}',
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_sidebarCol{position:absolute;inset:0;z-index:16;background:var(--dsw-specific-sidebar-fill);animation:mcomp-slide-in .16s cubic-bezier(.2,.8,.2,1)}',
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_handle{display:none}',
+      // DSH 0.2.2 drawer mode (narrow windows) gives the column an inline
+      // 280px width and a translate transition; take the whole screen anyway.
+      '.pI_x6G_frame[data-sidebar-drawer]:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_sidebarCol{width:auto!important;transform:none}',
+      // Its dimming mask stacks above the column; with nothing left to dim
+      // it only greys the sidebar and swallows taps meant for its rows.
+      '.pI_x6G_frame[data-sidebar-drawer]:not([data-sidebar-collapsed])[data-rightbar-collapsed] .pI_x6G_drawerMask{display:none}',
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed] .hHd-Xa_root{width:100%!important;background:var(--dsw-specific-sidebar-fill);padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}',
 
       // One header row on the full-screen sidebar: the logo mark on the left,
@@ -90,16 +96,28 @@ window.__ModuleLoader__.load({
       // groups), with 2px gaps inside a group and three buttons per group; a
       // stock change to a group's size needs new offsets here. Phones under
       // 400px wide get smaller buttons so the row still clears the logo.
+      //
+      // DSH 0.2.2 moved the panel list into a positioned scroll region and
+      // gave the workspace browser root a position too, so both are made
+      // static again to keep the sidebar root as the containing block. The
+      // panel list also gained a fourth entry (More), so New session sits
+      // one button further left. The region's bottom fade would otherwise
+      // anchor to the sidebar root and cover the footer, so it is hidden.
       SB + '.hHd-Xa_root{--mcomp-b:36px;--mcomp-g:8px;position:relative;padding-top:calc(env(safe-area-inset-top) + 56px)}',
       SB + ':is(.hHd-Xa_logoRow,.hHd-Xa_newSession,.hHd-Xa_panelList,.bhn1Oq_sectionHeader){position:absolute;top:calc(env(safe-area-inset-top) + 8px);height:var(--mcomp-b);margin:0;padding:0;box-sizing:border-box}',
       SB + '.hHd-Xa_logoRow{left:10px;right:10px;align-items:center;gap:0}',
       SB + '.hHd-Xa_brand{flex:none;width:var(--mcomp-b);height:var(--mcomp-b);padding:0;justify-content:center;border-radius:10px}',
       SB + '.hHd-Xa_brandName{display:none}',
       SB + '.hHd-Xa_toggle{margin-left:auto}',
+      SB + ':is(.hHd-Xa_scrollRegion,.bhn1Oq_root){position:static}',
+      SB + '.hHd-Xa_scrollFade{display:none}',
       SB + '.hHd-Xa_panelList{right:calc(14px + 4 * var(--mcomp-b) + 2 * var(--mcomp-g));flex-direction:row;gap:2px}',
+      SB + '.hHd-Xa_panelEntry{width:var(--mcomp-b);padding:0;margin:0;border-inline:0}',
+      SB + '.hHd-Xa_panelEntry .hHd-Xa_panelRow{padding:0;justify-content:center}',
+      SB + '.hHd-Xa_panelUnpin{display:none}',
       SB + '.hHd-Xa_panelRow{width:var(--mcomp-b);height:var(--mcomp-b);min-height:0;margin:0;padding:0;justify-content:center;border-radius:10px}',
       SB + '.hHd-Xa_panelTitle{display:none}',
-      SB + '.hHd-Xa_newSession{right:calc(18px + 7 * var(--mcomp-b) + 3 * var(--mcomp-g));width:var(--mcomp-b);padding:0;border:none;border-radius:10px;background:transparent;box-shadow:none}',
+      SB + '.hHd-Xa_newSession{right:calc(20px + 8 * var(--mcomp-b) + 3 * var(--mcomp-g));width:var(--mcomp-b);padding:0;border:none;border-radius:10px;background:transparent;box-shadow:none}',
       SB + '.hHd-Xa_newSessionLabel{display:none}',
       SB + ':is(.hHd-Xa_newSessionLabelMask,.hHd-Xa_newSessionContent){width:auto;justify-content:center}',
       SB + '.hHd-Xa_newSessionContent svg{width:16px;height:16px}',
@@ -185,6 +203,13 @@ window.__ModuleLoader__.load({
       '.Mbwy4a_options{padding:4px 6px}',
       '.Mbwy4a_option,.Mbwy4a_customRow{min-height:48px;padding:10px 8px}',
       '.Mbwy4a_footer{position:sticky;bottom:0;z-index:1;margin-top:8px;padding:10px 10px 10px 14px;background:var(--dsw-specific-input-major);border-top:1px solid var(--dsw-alias-border-l2)}',
+
+      // dsh-mobile-ui pulls the centre column 56px left to hide the collapsed
+      // sidebar's icon rail. Since DSH 0.2.2 a narrow window runs the sidebar
+      // as an overlay drawer (data-sidebar-drawer) whose grid column is 0px,
+      // so there is no rail and that offset pushed the chat off the left edge.
+      // Keep the offset only where the rail still exists.
+      '.pI_x6G_frame[data-sidebar-drawer][data-sidebar-collapsed]>.pI_x6G_centerCol{margin-left:0}',
 
       // Chat header lives behind a hamburger button. Closed, the header is
       // gone and the transcript gets the full height; the menu button floats
