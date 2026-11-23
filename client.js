@@ -78,8 +78,12 @@ window.__ModuleLoader__.load({
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_sidebarCol{position:absolute;inset:0;z-index:16;background:var(--dsw-specific-sidebar-fill);animation:mcomp-slide-in .16s cubic-bezier(.2,.8,.2,1)}',
       '.pI_x6G_frame:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_handle{display:none}',
       // DSH 0.2.2 drawer mode (narrow windows) gives the column an inline
-      // 280px width and a translate transition; take the whole screen anyway.
-      '.pI_x6G_frame[data-sidebar-drawer]:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_sidebarCol{width:auto!important;transform:none}',
+      // 280px width; take the whole screen anyway, also while it slides out
+      // after closing. The drawer slides in and
+      // out with its own transform transition, so the slide-in keyframe above
+      // is dropped here: both together played the slide twice.
+      '.pI_x6G_frame[data-sidebar-drawer][data-rightbar-collapsed]>.pI_x6G_sidebarCol{width:auto!important;inset:0}',
+      '.pI_x6G_frame[data-sidebar-drawer]:not([data-sidebar-collapsed])[data-rightbar-collapsed]>.pI_x6G_sidebarCol{animation:none}',
       // Its dimming mask stacks above the column; with nothing left to dim
       // it only greys the sidebar and swallows taps meant for its rows.
       '.pI_x6G_frame[data-sidebar-drawer]:not([data-sidebar-collapsed])[data-rightbar-collapsed] .pI_x6G_drawerMask{display:none}',
