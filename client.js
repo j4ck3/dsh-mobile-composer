@@ -809,9 +809,9 @@ window.__ModuleLoader__.load({
         // pill's aria-label, which the stock pill keeps current:
         //   activity "1 turns 13 steps · 192 tok/s"      -> "192 tok/s"
         //   usage    "1.4M tok · Cache hit 97%"          -> "1.4M tok"
-        //   subscription "Subscription usage · Claude 2h 47m 8% · …" -> "Claude 8%"
+        //   subscription "Subscription usage · Claude · 8% used / 15% used" -> "Claude 8%"
         //   context  "12% of context used"               -> "Context 12%"
-        // (the first Claude segment is the 5-hour window). The Claude and
+        // (the first percentage is the session window). The subscription and
         // context pills also get data-mcd-ring and --mcd-pct, which draw the
         // stock context meter's progress ring in front of the label. Every stock pill
         // gets a label, so each detail panel stays reachable on hover; a pill
@@ -830,9 +830,15 @@ window.__ModuleLoader__.load({
               return pct ? { text: 'Context ' + pct[1] + '%', ring: Number(pct[1]) } : null;
             }
             if (button.classList.contains('dsh-subscription-usage-pill')) {
-              const claude = parts.find((part) => part.startsWith('Claude'));
-              const pct = claude?.match(/(\d+(?:\.\d+)?)%\s*$/);
-              return pct ? { text: 'Claude ' + pct[1] + '%', ring: Number(pct[1]) } : null;
+              // dsh-plugin-subscriptions >= 0.9.14 shows only the session's
+              // provider: "Subscription usage · Claude · 8% used / 15% used"
+              // (or "92% left" in remaining mode). The first percentage is the
+              // session window; the ring always shows the used share.
+              const name = parts[1];
+              const pct = parts[2]?.match(/^(\d+(?:\.\d+)?)%\s*(used|left)/);
+              if (!name || !pct) return null;
+              const used = pct[2] === 'left' ? 100 - Number(pct[1]) : Number(pct[1]);
+              return { text: name + ' ' + pct[1] + '%' + (pct[2] === 'left' ? ' left' : ''), ring: used };
             }
             return null;
           };
