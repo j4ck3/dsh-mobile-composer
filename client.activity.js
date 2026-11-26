@@ -13,6 +13,8 @@
 //   - The row that is running is not truncated or greyed out: its summary
 //     wraps onto as many lines as it needs, in full-strength text, on a tinted
 //     panel, without the stock shimmer.
+//   - Opening a completed turn shows all its steps at once, without the
+//     inner per-group folds.
 //   - Every row shows a timer at its right edge. It counts up beside a small
 //     spinner while the step runs and then shows how long that step took.
 //
@@ -173,6 +175,14 @@ window.__ModuleLoader__.load({
       R + '[data-mx-state="error"] [data-mx-time]{color:var(--mx-err)}' +
       '[data-mx-time][data-fresh]{animation:mx-settle .5s cubic-bezier(.2,.8,.2,1)}' +
       '@keyframes mx-settle{from{color:var(--mx-accent);opacity:.4}to{opacity:1}}' +
+      // Flat process: opening a turn's "Completed in" fold shows every step at
+      // once. The inner step groups ("Ran commands and read files") lose their
+      // header, their closed state (hidden=until-found on the body) and their
+      // 400px scroll cap. A group whose whole turn is folded keeps its own
+      // hidden root, so a folded turn stays folded.
+      '[data-step-process]>div:first-child:has(>button[aria-expanded]){display:none}' +
+      '[data-step-process]:not([hidden])>[data-step-process-body][hidden]{display:block!important;content-visibility:visible!important}' +
+      '[data-step-process-body]{max-height:none!important;overflow:visible!important;mask-image:none!important;-webkit-mask-image:none!important;scrollbar-gutter:auto!important}' +
       '@media (prefers-reduced-motion:reduce){[data-mx-time][data-live]::before{animation-duration:2.4s}[data-mx-time][data-fresh]{animation:none}}';
 
     // ---- Timing data ------------------------------------------------------
