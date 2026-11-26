@@ -9,13 +9,12 @@
 //   - Every Think and tool row gets a colour-coded icon tile: one hue and one
 //     drawn glyph per kind of work (shell, files, search, edits, web, agents,
 //     MCP servers...). A dot on the tile's corner reports how the call ended
-//     (green ok, red failed, amber stopped); a running call gets a spinning
-//     ring in its own hue instead.
+//     (green ok, red failed, amber stopped); a running call has no dot.
 //   - The row that is running is not truncated or greyed out: its summary
 //     wraps onto as many lines as it needs, in full-strength text, on a tinted
 //     panel, without the stock shimmer.
-//   - Every row shows a timer at its right edge. It counts up while the step
-//     runs and then shows how long that step took.
+//   - Every row shows a timer at its right edge. It counts up beside a small
+//     spinner while the step runs and then shows how long that step took.
 //
 // Timing source: a hidden composer-dock entry reads the loaded transcript
 // (useChat legacy nodes) for each Session. Tool calls take their call and
@@ -120,7 +119,6 @@ window.__ModuleLoader__.load({
       .join('');
     const LIVE = R + ':is([data-mx-state="running"],[data-mx-state="preparing"])';
     const CSS =
-      '@property --mx-a{syntax:"<angle>";inherits:false;initial-value:0deg}' +
       kindRules +
       // Theme ramps: tile fill, glyph, and the running panel, per hue.
       R + '{--mx-tile:oklch(0.29 0.075 var(--mx-h));--mx-glyph:oklch(0.83 0.13 var(--mx-h));' +
@@ -148,12 +146,6 @@ window.__ModuleLoader__.load({
       R + '[data-mx-state="error"]{--mx-dot:var(--mx-err)}' +
       R + '[data-mx-state="stopped"]{--mx-dot:var(--mx-stop)}' +
       R + ':is([data-mx-state="ok"],[data-mx-state="error"],[data-mx-state="stopped"]) [data-mx-lead]::after{opacity:1;transform:none}' +
-      // Running: spinning ring in the row's hue around the tile.
-      LIVE + ' [data-mx-lead]::after{right:auto;bottom:auto;inset:-3px;width:auto;height:auto;border-radius:8px;box-shadow:none;opacity:1;transform:none;' +
-      'padding:1.5px;background:conic-gradient(from var(--mx-a),transparent 0 55%,var(--mx-accent) 100%);' +
-      '-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);' +
-      'animation:mx-spin 1.1s linear infinite}' +
-      '@keyframes mx-spin{to{--mx-a:360deg}}' +
       // Running panel: full text, wrapped, no shimmer, no grey.
       LIVE + '{height:auto!important;min-height:calc(24px + var(--dsh-content-font-delta,0px));align-items:flex-start;' +
       'padding:6px 10px 6px 6px;margin:2px 0;border-radius:10px;background:var(--mx-panel);box-shadow:inset 0 0 0 1px var(--mx-edge);' +
@@ -174,12 +166,14 @@ window.__ModuleLoader__.load({
       'font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap;color:var(--dsw-alias-label-tertiary);letter-spacing:.01em}' +
       '[data-mx-time]:empty{display:none}' +
       '[data-mx-time][data-live]{align-self:flex-start;color:var(--mx-accent);font-weight:600;display:inline-flex;align-items:center;gap:6px}' +
-      '[data-mx-time][data-live]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:mx-pulse 1.2s ease-in-out infinite}' +
-      '@keyframes mx-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}' +
+      // Running: a plain spinner just before the counting timer.
+      '[data-mx-time][data-live]::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;' +
+      'border:1.5px solid color-mix(in oklch,currentColor 25%,transparent);border-top-color:currentColor;animation:mx-spin .8s linear infinite}' +
+      '@keyframes mx-spin{to{transform:rotate(360deg)}}' +
       R + '[data-mx-state="error"] [data-mx-time]{color:var(--mx-err)}' +
       '[data-mx-time][data-fresh]{animation:mx-settle .5s cubic-bezier(.2,.8,.2,1)}' +
       '@keyframes mx-settle{from{color:var(--mx-accent);opacity:.4}to{opacity:1}}' +
-      '@media (prefers-reduced-motion:reduce){' + LIVE + ' [data-mx-lead]::after,[data-mx-time][data-live]::before,[data-mx-time][data-fresh]{animation:none}}';
+      '@media (prefers-reduced-motion:reduce){[data-mx-time][data-live]::before{animation-duration:2.4s}[data-mx-time][data-fresh]{animation:none}}';
 
     // ---- Timing data ------------------------------------------------------
     // sessionId -> { calls: Map<callId,{start,end}>, steps: Map<'turn:step',{start,end}>, last }
