@@ -943,12 +943,22 @@ window.__ModuleLoader__.load({
             cancelClose();
             closeTimer = setTimeout(closeOpen, 180);
           };
+          // Typing in the composer closes any open pill panel, whether hover or
+          // a click opened it, so the panel does not cover the text.
+          const onInput = (event) => {
+            const target = event.target;
+            if (!(target instanceof Element) || target.closest('.uV2eYG_root') === null || target.closest(PANEL) !== null) return;
+            closeOpen();
+            for (const pill of document.querySelectorAll(DOCK_PILL + '[aria-expanded="true"]')) pill.click();
+          };
           document.addEventListener('pointerover', onOver);
           document.addEventListener('pointerout', onOut);
+          document.addEventListener('input', onInput, true);
           return () => {
             observer.disconnect();
             document.removeEventListener('pointerover', onOver);
             document.removeEventListener('pointerout', onOut);
+            document.removeEventListener('input', onInput, true);
             cancelClose();
             for (const button of document.querySelectorAll('[data-mcd-short]')) button.removeAttribute('data-mcd-short');
           };
