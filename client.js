@@ -443,6 +443,7 @@ window.__ModuleLoader__.load({
       // short labels (data-mcd-short, set by the dock effect below); a pill
       // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
       '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
+      '.uV2eYG_root>.mcomp-live{left:calc(50% - var(--mcd-card-w) / 2);right:auto;width:var(--mcd-card-w)}',
       '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
       // In a narrow column (right sidebar open) items that do not fit wrap to
       // a second line, which the fixed height clips, so whole items drop off
@@ -474,6 +475,11 @@ window.__ModuleLoader__.load({
       '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.mcomp-dock-close,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
+      // Live dictation transcript: a panel floating above the composer card
+      // while you speak (see installLiveDictation).
+      '.uV2eYG_root{position:relative}' +
+      '.uV2eYG_root>.mcomp-live{position:absolute;left:8px;right:8px;bottom:100%;margin-bottom:6px;z-index:40;box-sizing:border-box;max-height:30vh;overflow:hidden;padding:8px 14px;border-radius:14px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 6px 24px rgba(0,0,0,.25);color:var(--dsw-alias-label-primary);font-size:14px;line-height:20px;white-space:pre-wrap;pointer-events:none}' +
+      '.uV2eYG_root>.mcomp-live:empty{display:none}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
       (DESKTOP_LAYOUT_ON ? '@media ' + DESKTOP + '{' + desktopRules.join('') + '}' : '') +
       // Dictation capture row, recording or not: the waveform (or status text)
@@ -759,6 +765,188 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'mcomp-fade', 'aria-hidden': true });
     }
 
+    // ---- Live dictation preview -------------------------------------------
+    // The stock dictation records the whole clip and transcribes it once, when
+    // you stop. To show the words while you speak, the same microphone stream
+    // is read here as well: the audio recorded so far is re-transcribed every
+    // second or so with the same provider, and the text is shown in a panel
+    // above the composer. The stock flow still inserts the final transcript
+    // when it finishes.
+    function installLiveDictation(ctx) {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices) return () => {};
+      let lastStream = null;
+      const media = navigator.mediaDevices;
+      let restore = null;
+      if (typeof media.getUserMedia === 'function' && !media.getUserMedia.__mcomp) {
+        const original = media.getUserMedia.bind(media);
+        const wrapped = async (...args) => {
+          const stream = await original(...args);
+          lastStream = stream;
+          return stream;
+        };
+        wrapped.__mcomp = true;
+        media.getUserMedia = wrapped;
+        restore = () => {
+          if (media.getUserMedia === wrapped) media.getUserMedia = original;
+        };
+      }
+      let live = null;
+
+      const base64 = (bytes) => {
+        let text = '';
+        for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        return btoa(text);
+      };
+      // Mono 16 kHz PCM16 WAV from float samples at any sample rate.
+      const wave = (samples, rate) => {
+        const n = Math.max(1, Math.round((samples.length * 16000) / rate));
+        const bytes = new Uint8Array(44 + n * 2);
+        const view = new DataView(bytes.buffer);
+        const put = (at, text) => {
+          for (let i = 0; i < text.length; i++) bytes[at + i] = text.charCodeAt(i);
+        };
+        put(0, 'RIFF');
+        view.setUint32(4, 36 + n * 2, true);
+        put(8, 'WAVE');
+        put(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, 16000, true);
+        view.setUint32(28, 32000, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        put(36, 'data');
+        view.setUint32(40, n * 2, true);
+        const step = rate / 16000;
+        for (let i = 0; i < n; i++) {
+          const x = i * step;
+          const j = Math.floor(x);
+          const f = x - j;
+          const a = samples[Math.min(j, samples.length - 1)] ?? 0;
+          const b = samples[Math.min(j + 1, samples.length - 1)] ?? 0;
+          const value = Math.max(-1, Math.min(1, a + (b - a) * f));
+          view.setInt16(44 + i * 2, Math.round(value * (value < 0 ? 32768 : 32767)), true);
+        }
+        return bytes;
+      };
+
+      const stopLive = () => {
+        const s = live;
+        live = null;
+        if (s === null) return;
+        s.active = false;
+        clearTimeout(s.timer);
+        s.abort.abort();
+        try {
+          s.source.disconnect();
+        } catch {}
+        try {
+          s.processor.disconnect();
+        } catch {}
+        try {
+          s.mute.disconnect();
+        } catch {}
+        s.context.close().catch(() => {});
+        s.panel.remove();
+      };
+
+      const startLive = () => {
+        const row = document.querySelector('[data-voice-activity="recording"]');
+        const card = row?.closest('.uV2eYG_card');
+        const root = card?.closest('.uV2eYG_root');
+        const remote = ctx.get('remote.speech');
+        const stream = lastStream;
+        if (root == null || remote == null || stream == null) return;
+        let context;
+        try {
+          context = new AudioContext({ sampleRate: 16000 });
+        } catch {
+          try {
+            context = new AudioContext();
+          } catch {
+            return;
+          }
+        }
+        const s = { active: true, abort: new AbortController(), chunks: [], length: 0, timer: 0, context, rate: context.sampleRate };
+        live = s;
+        const panel = document.createElement('div');
+        panel.className = 'mcomp-live';
+        panel.setAttribute('role', 'status');
+        root.appendChild(panel);
+        s.panel = panel;
+        try {
+          s.source = context.createMediaStreamSource(stream);
+          s.processor = context.createScriptProcessor(4096, 1, 1);
+          s.mute = context.createGain();
+          s.mute.gain.value = 0;
+          s.processor.onaudioprocess = (event) => {
+            if (!s.active) return;
+            const data = event.inputBuffer.getChannelData(0);
+            s.chunks.push(new Float32Array(data));
+            s.length += data.length;
+          };
+          s.source.connect(s.processor);
+          s.processor.connect(s.mute);
+          s.mute.connect(context.destination);
+        } catch {
+          stopLive();
+          return;
+        }
+        context.resume?.().catch(() => {});
+        // Same provider and language as the stock dictation.
+        Promise.resolve(remote.catalog?.())
+          .then((result) => {
+            if (s.active && result?.ok) s.selection = result.value?.selection;
+          })
+          .catch(() => {});
+        const step = async () => {
+          if (!s.active) return;
+          if (document.querySelector('[data-voice-activity="recording"]') === null) {
+            stopLive();
+            return;
+          }
+          if (s.length >= s.rate * 0.4) {
+            const started = performance.now();
+            try {
+              const all = new Float32Array(s.length);
+              let at = 0;
+              for (const chunk of s.chunks) {
+                all.set(chunk, at);
+                at += chunk.length;
+              }
+              const request = { audioBase64: base64(wave(all, s.rate)), ...(s.selection ?? {}) };
+              const result = await remote.transcribe(request, s.abort.signal);
+              if (s.active && result?.ok && typeof result.value?.text === 'string' && result.value.text !== '') {
+                s.panel.textContent = result.value.text;
+              }
+            } catch {
+              /* a partial attempt that failed leaves the last shown text */
+            }
+            if (!s.active) return;
+            const took = performance.now() - started;
+            s.timer = setTimeout(step, Math.max(400, Math.min(2500, Math.round(took))));
+            return;
+          }
+          s.timer = setTimeout(step, 400);
+        };
+        s.timer = setTimeout(step, 500);
+      };
+
+      const check = () => {
+        const row = document.querySelector('[data-voice-activity="recording"]');
+        if (row !== null && live === null) startLive();
+        else if (row === null && live !== null) stopLive();
+      };
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-voice-activity'] });
+      return () => {
+        observer.disconnect();
+        stopLive();
+        restore?.();
+      };
+    }
+
     return {
       inject: ['slots', 'layout', 'uiWorkspace'],
       apply(ctx) {
@@ -766,6 +954,7 @@ window.__ModuleLoader__.load({
           document.documentElement.toggleAttribute(ATTR, readExpanded());
           return () => document.documentElement.removeAttribute(ATTR);
         }, 'dsh-mobile-composer: expanded state');
+        ctx.effect(() => installLiveDictation(ctx), 'dsh-mobile-composer: live dictation preview');
         ctx.effect(
           () =>
             ctx.slots.inject('conversation.input.left', () =>
@@ -860,7 +1049,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.48.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.49.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
