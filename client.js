@@ -365,6 +365,9 @@ window.__ModuleLoader__.load({
     const DESKTOP = 'not ' + '((display-mode: standalone) or (display-mode: fullscreen) or (display-mode: minimal-ui) or ((hover:none) and (pointer:coarse)))';
     const RETURN_ICON =
       'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M16 4.5v5.5a2 2 0 0 1-2 2H4.5%27/%3E%3Cpath d=%27M8 8.5 4.5 12 8 15.5%27/%3E%3C/svg%3E")';
+    // Up arrow for the send button (the orange square in the box).
+    const SEND_ICON =
+      'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 16V4M5 9l5-5 5 5%27/%3E%3C/svg%3E")';
     // Check mark for the dictation stop button (stop and transcribe).
     const CHECK_ICON =
       'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2.25 8.5L5.5 11.75L13.75 4%27/%3E%3C/svg%3E")';
@@ -372,35 +375,36 @@ window.__ModuleLoader__.load({
       // Sizes shared by the card, the tool row and the dock pinned over it.
       '.uV2eYG_root{--mcd-row:30px;--mcd-gap:6px}',
       '.uV2eYG_card{--mcd-return:' + RETURN_ICON + ';isolation:isolate;background:transparent;box-shadow:none;border-radius:0;padding:0;gap:var(--mcd-gap);font-size:14px;line-height:22px}',
-      '.uV2eYG_card::before{content:"";position:absolute;inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;z-index:-1;border-radius:16px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 24px rgba(0,0,0,.18);pointer-events:none}',
+      '.uV2eYG_card::before{content:"";position:absolute;inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;z-index:-1;border-radius:22px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 24px rgba(0,0,0,.18);pointer-events:none}',
       'body:not([data-ds-dark-theme]) .uV2eYG_card::before{box-shadow:0 0 0 1px rgba(0,0,0,.09),0 6px 24px rgba(0,0,0,.06)}',
-      '.uV2eYG_cardWorkspaceTrigger::after{inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;border-radius:16px}',
-      '.uV2eYG_scroll{margin:0;padding:0 80px 0 0}',
+      '.uV2eYG_cardWorkspaceTrigger::after{inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;border-radius:22px}',
+      // The box holds the text on top and a toolbar row under it (like Claude's
+      // composer), so the text scroll leaves 44px at the bottom for the buttons.
+      '.uV2eYG_scroll{margin:0;padding:0 0 44px 0}',
       '.uV2eYG_input,.uV2eYG_hero .uV2eYG_input{min-height:46px;padding:11px 0 11px 18px}',
       '.uV2eYG_placeholder{inset:11px 0 auto 18px}',
-      // Send (and stop) inside the box, bottom right.
-      '.uV2eYG_primary{position:absolute;right:9px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);width:30px;height:30px;transform:none;background:transparent;color:var(--dsw-alias-label-secondary)}',
-      '.uV2eYG_primary:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
+      // Send (and stop) inside the box, bottom right: an orange rounded square
+      // with a white up arrow, like Claude's composer.
+      '.uV2eYG_primary{position:absolute;right:10px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);width:36px;height:36px;border-radius:12px;transform:none;background:#d97757;color:#fff}',
+      '.uV2eYG_primary:hover:not(:disabled){background:#c86646}',
       '.uV2eYG_primary:disabled{opacity:.5}',
       '.uV2eYG_primary[aria-label="Send message"] svg{display:none}',
-      '.uV2eYG_primary[aria-label="Send message"]::after{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--mcd-return) center/contain no-repeat;mask:var(--mcd-return) center/contain no-repeat}',
+      '.uV2eYG_primary[aria-label="Send message"]::after{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:' + SEND_ICON + ' center/contain no-repeat;mask:' + SEND_ICON + ' center/contain no-repeat}',
       // Tool row under the box: + and mic, a spacer, then the right-hand text.
       '.uV2eYG_row{height:var(--mcd-row);padding:0 2px;gap:2px;flex-wrap:nowrap;justify-content:flex-start}',
       '.uV2eYG_row::before{content:"";order:2;flex:1 1 auto}',
       '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls,.uV2eYG_modes{display:contents}',
-      // Attach (+): inside the box on the left, a round filled button like the
-      // iOS iMessage composer. The text scroll keeps room on both sides for
-      // the buttons inside the box.
-      '.uV2eYG_add{position:absolute;left:-44px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);order:0;width:30px;height:30px;border-radius:999px;background:var(--dsw-specific-selector)}',
-      '.uV2eYG_add svg{width:16px;height:16px}',
-      '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
+      // Attach (+): a plain plus at the bottom left inside the box, like
+      // Claude's composer.
+      '.uV2eYG_add{position:absolute;left:10px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);order:0;width:36px;height:36px;border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary)}',
+      '.uV2eYG_add svg{width:18px;height:18px}',
+      '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       // Dictation (mic): inside the box, right next to the send button.
       // While dictating, the capture row (cancel, waveform, stop) takes the
       // mic's place in the box, left of the send button, instead of the tool
       // row below. The text keeps clear of it.
-      '.uV2eYG_activity{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 9px);order:1}',
-      '.uV2eYG_activityExpanded{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 6px);flex:none;width:260px;max-width:calc(100% - 120px);order:1}',
-      '.uV2eYG_card:has(.uV2eYG_activityExpanded) .uV2eYG_scroll{padding-right:310px}',
+      '.uV2eYG_activity{position:absolute;right:52px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 12px);order:1}',
+      '.uV2eYG_activityExpanded{position:absolute;right:52px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 9px);flex:none;width:260px;max-width:calc(100% - 120px);order:1}',
       '[data-slot="conversation.input.left"]>*{order:1}',
       '[data-slot="conversation.input.right"]>*{order:3}',
       '[data-slot="conversation.input.model"]>*{order:4}',
@@ -438,12 +442,8 @@ window.__ModuleLoader__.load({
       // the stock max width) plus the + and mic buttons. The pills show
       // short labels (data-mcd-short, set by the dock effect below); a pill
       // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
-      // 44px of room on the left of the box for the attach button, which sits
-      // outside the box (iOS Messages style). The card is centred in the
-      // remaining space, so the dock (pinned to the card's left edge) shifts
-      // by half that difference from the padding (22px).
-      '.uV2eYG_root{position:relative;padding-left:calc(var(--dsh-composer-side-clearance, 16px) + 44px);--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px) - 44px)}',
-      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2 + 22px);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
+      '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
+      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
       // In a narrow column (right sidebar open) items that do not fit wrap to
       // a second line, which the fixed height clips, so whole items drop off
       // the end instead of squeezing into each other.
@@ -860,7 +860,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.47.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.48.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
