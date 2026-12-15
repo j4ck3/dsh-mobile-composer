@@ -344,7 +344,7 @@ window.__ModuleLoader__.load({
     // carries the same stepper.
     const STEPPER_CSS = [
       '.mcomp-dstep{display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 2px;border-radius:999px;color:var(--dsw-alias-label-secondary);font-size:13px;user-select:none}',
-      '.mcomp-dstep button{width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:12px;line-height:1;cursor:pointer}',
+      '.mcomp-dstep button{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:17px;line-height:1;cursor:pointer}',
       '.mcomp-dstep button:hover:not(:disabled){background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
       '.mcomp-dstep button:disabled{opacity:.35;cursor:default}',
       // Fixed-width label: the arrow buttons stay put whatever the level's text
