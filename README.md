@@ -8,7 +8,7 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 
 - **Composer:** 16px text (iOS Safari stops zooming on focus), round touch-sized buttons, and a toggle that shows the permission and plan controls and the status line only when you need them.
 - **Status info (mobile):** when shown, the status pills appear above the input box, with a round close button at their top right, so they can be hidden without tapping into the input to reach the controls toggle.
-- **Model picker:** a full-screen model page with search and a down/up stepper for the current model's reasoning effort. Stepping keeps the page open.
+- **Model picker:** clicking the model opens the model page directly (full screen on the phone, a centred dialog on desktop): search, the model list, a down/up stepper for the current model's reasoning effort (stepping keeps the page open), and the "Enable agent teamwork" switch.
 - **Dictation:** while recording, the stop button sits where the mic was, so a second click on the mic spot stops and transcribes. Cancel takes the + button's place.
 - **Live dictation:** while you speak, the audio since the last pause is re-transcribed every few hundred milliseconds with the same speech provider and the text is shown inside the input box. The check-mark stop button writes the text into the composer at once and dismisses the stock recording without waiting for its whole-clip transcription.
 - **Effort stepper (desktop):** a compact `▼ level ▲` control right of the stock model button, in the composer tool row. Click the level to pick any effort from a list.

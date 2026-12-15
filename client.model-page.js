@@ -11,6 +11,8 @@ window.__ModuleLoader__.load({
     const SESSION_ATTR = 'data-mcomp-session';
     const SCOPE =
       '(display-mode: standalone),(display-mode: fullscreen),(display-mode: minimal-ui),(hover:none) and (pointer:coarse)';
+    const DESKTOP =
+      'not ' + '((display-mode: standalone) or (display-mode: fullscreen) or (display-mode: minimal-ui) or ((hover:none) and (pointer:coarse)))';
 
     // ---- Mobile model page ------------------------------------------------
     // One full-screen page: every model in one list, and the current model's
@@ -39,6 +41,19 @@ window.__ModuleLoader__.load({
       '.mcomp-page button:disabled{opacity:.5}',
       '.mcomp-note{padding:8px 14px;font-size:12px;color:var(--dsw-alias-label-tertiary)}',
       '.mcomp-error{margin:4px 10px;padding:6px 8px;border-radius:8px;font-size:12px;background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary)}',
+      // Settings shown above the model list (the stock popup's other entries).
+      '.mcomp-setting{display:flex;align-items:center;gap:10px;min-height:36px;margin:0 8px 4px;padding:0 4px}',
+      '.mcomp-setting-label{flex:1;min-width:0;font-size:13px;color:var(--dsw-alias-label-primary)}',
+      '.mcomp-setting-error{margin:0 8px 4px;font-size:12px;color:var(--dsw-alias-state-error-primary)}',
+      '.mcomp-switch{position:relative;flex:none;width:38px;height:22px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3);cursor:pointer}',
+      '.mcomp-switch[aria-checked="true"]{background:var(--dsw-alias-state-business-primary)}',
+      '.mcomp-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .12s}',
+      '.mcomp-switch[aria-checked="true"]::after{transform:translateX(16px)}',
+      '.mcomp-switch:disabled{opacity:.5}',
+    ].join('');
+    // Desktop: the same page as a centred dialog instead of full screen.
+    const PAGE_DESKTOP_CSS = [
+      '.mcomp-page{inset:10vh auto auto 50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(640px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 24px 70px rgba(0,0,0,.45)}',
     ].join('');
 
     const providerRank = (id) => (id === 'deepseek-account' ? 0 : id === 'deepseek-official' ? 1 : 2);
@@ -118,7 +133,48 @@ window.__ModuleLoader__.load({
       step();
     };
 
-    function ModelPage({ directory, onPick, onEffort, onClose }) {
+    // Teamwork switch (the stock model menu's "Enable agent teamwork"), using
+    // the Session's projections and the agentTeams remote.
+    function TeamSetting({ sessionId, hooks, agentTeams }) {
+      const addressedChild = hooks?.useSession ? hooks.useSession((snap) => snap.subagent !== null) : false;
+      const listedChild = hooks?.useSessions ? hooks.useSessions((state) => state.byId[sessionId]?.origin === 'subagent') : false;
+      const mode = hooks?.useProjection ? hooks.useProjection('agentTeam') : undefined;
+      const [pending, setPending] = React.useState(false);
+      const [error, setError] = React.useState('');
+      if (addressedChild || listedChild || mode === undefined || agentTeams === undefined || agentTeams === null) return null;
+      const toggle = () => {
+        if (pending) return;
+        setPending(true);
+        setError('');
+        Promise.resolve(agentTeams.setEnabled(sessionId, !mode.enabled)).then(
+          (result) => {
+            if (result && result.ok === false) setError(result.error?.message ?? 'Could not change agent teamwork');
+          },
+          (failure) => setError(failure && failure.message ? failure.message : String(failure)),
+        ).then(() => setPending(false));
+      };
+      return h(
+        React.Fragment,
+        null,
+        h(
+          'div',
+          { className: 'mcomp-setting' },
+          h('span', { className: 'mcomp-setting-label' }, 'Enable agent teamwork'),
+          h('button', {
+            type: 'button',
+            role: 'switch',
+            className: 'mcomp-switch',
+            'aria-checked': mode.enabled === true,
+            'aria-label': 'Enable agent teamwork',
+            disabled: pending,
+            onClick: toggle,
+          }),
+        ),
+        error === '' ? null : h('div', { className: 'mcomp-setting-error', role: 'alert' }, error),
+      );
+    }
+
+    function ModelPage({ directory, sessionId, hooks, agentTeams, onPick, onEffort, onClose }) {
       const state = React.useSyncExternalStore(
         (fn) => directory.store.subscribe(fn),
         () => directory.store.getSnapshot(),
@@ -129,8 +185,15 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         directory.load().catch(() => {});
         const onKey = (event) => event.key === 'Escape' && onClose();
+        const onDown = (event) => {
+          if (pageRef.current !== null && event.target instanceof Node && !pageRef.current.contains(event.target)) onClose();
+        };
         document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onDown, true);
+        return () => {
+          document.removeEventListener('keydown', onKey);
+          document.removeEventListener('pointerdown', onDown, true);
+        };
       }, [directory, onClose]);
       React.useLayoutEffect(() => {
         listRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'center' });
@@ -228,6 +291,7 @@ window.__ModuleLoader__.load({
           : null,
         state.error === null ? null : h('div', { className: 'mcomp-error', role: 'alert' }, state.error),
         ...state.failures.map((f) => h('div', { key: 'f:' + f.id, className: 'mcomp-error' }, f.name + ' failed to load: ' + f.message)),
+        h(TeamSetting, { sessionId, hooks, agentTeams }),
         total === 0 ? h('div', { className: 'mcomp-note' }, state.status === 'loading' ? 'Loading models\u2026' : 'No models available.') : null,
         h('div', { ref: listRef, className: 'mcomp-list', role: 'menu' }, rows),
         total > 0 && rows.length === 0 ? h('div', { className: 'mcomp-note' }, 'No matching models.') : null,
@@ -451,16 +515,36 @@ window.__ModuleLoader__.load({
       );
     }
 
-    // A capture-phase tap on the stock model trigger opens the page instead of
+    // A capture-phase click on the stock model trigger opens the page instead of
     // the stock popup, for the Session tagged on its composer card.
+    // Slot-injected Session hooks (useProjection, useSession, useSessions)
+    // for the page, which is rendered outside the slot tree.
+    const sessionHooks = new Map();
+    function ModelPageHooks(props) {
+      sessionHooks.set(props.sessionId, props);
+      React.useEffect(
+        () => () => {
+          if (sessionHooks.get(props.sessionId) === props) sessionHooks.delete(props.sessionId);
+        },
+        [props.sessionId, props],
+      );
+      return null;
+    }
+
     function installModelPage(ctx) {
       ctx.effect(() => {
         const style = document.createElement('style');
         style.dataset.pluginCss = '@local/dsh-mobile-composer/model-page';
-        style.textContent = '@media ' + SCOPE + '{' + PAGE_CSS + '}';
+        style.textContent = PAGE_CSS + '@media ' + DESKTOP + '{' + PAGE_DESKTOP_CSS + '}';
         document.head.appendChild(style);
         return () => style.remove();
       }, 'dsh-mobile-composer: model page styles');
+      ctx.slots.inject('conversation.input.right', () =>
+        ctx.slots.register(
+          { name: 'conversation.input.right', id: 'mobile-composer-model-hooks', order: 901, label: 'Model page session hooks' },
+          ModelPageHooks,
+        ),
+      );
 
       ctx.inject(['modelDirectories'], (scope) => {
         let host = null;
@@ -506,11 +590,20 @@ window.__ModuleLoader__.load({
           const onEffort = (selection) => {
             directory.select(selection).catch(() => {});
           };
-          root.render(h(ModelPage, { directory, onPick, onEffort, onClose: () => close(true) }));
+          root.render(
+            h(ModelPage, {
+              directory,
+              sessionId,
+              hooks: sessionHooks.get(sessionId) ?? null,
+              agentTeams: ctx.get('remote.agentTeams') ?? null,
+              onPick,
+              onEffort,
+              onClose: () => close(true),
+            }),
+          );
           return true;
         };
         const onClick = (event) => {
-          if (!window.matchMedia(SCOPE).matches) return;
           const target = event.target;
           const trigger = target instanceof Element ? target.closest('._7KE1Ra_trigger') : null;
           if (trigger === null || trigger.disabled) return;
