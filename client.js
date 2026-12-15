@@ -365,6 +365,9 @@ window.__ModuleLoader__.load({
     const DESKTOP = 'not ' + '((display-mode: standalone) or (display-mode: fullscreen) or (display-mode: minimal-ui) or ((hover:none) and (pointer:coarse)))';
     const RETURN_ICON =
       'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M16 4.5v5.5a2 2 0 0 1-2 2H4.5%27/%3E%3Cpath d=%27M8 8.5 4.5 12 8 15.5%27/%3E%3C/svg%3E")';
+    // Check mark for the dictation stop button (stop and transcribe).
+    const CHECK_ICON =
+      'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M2.25 8.5L5.5 11.75L13.75 4%27/%3E%3C/svg%3E")';
     const desktopRules = [
       // Sizes shared by the card, the tool row and the dock pinned over it.
       '.uV2eYG_root{--mcd-row:30px;--mcd-gap:6px}',
@@ -398,12 +401,6 @@ window.__ModuleLoader__.load({
       '.uV2eYG_activity{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 9px);order:1}',
       '.uV2eYG_activityExpanded{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 6px);flex:none;width:260px;max-width:calc(100% - 120px);order:1}',
       '.uV2eYG_card:has(.uV2eYG_activityExpanded) .uV2eYG_scroll{padding-right:310px}',
-      // Dictation: while recording, the stock row is [cancel][waveform][stop]
-      // and the + button is hidden. Stop moves next to cancel so it lands where
-      // the mic button was, and a second click in the same place stops and
-      // transcribes: [cancel][stop][waveform], cancel taking the + slot.
-      '[data-voice-activity="recording"]>button:first-child{order:-2}',
-      '[data-voice-activity="recording"]>button:last-child{order:-1;margin-left:-10px}',
       '[data-slot="conversation.input.left"]>*{order:1}',
       '[data-slot="conversation.input.right"]>*{order:3}',
       '[data-slot="conversation.input.model"]>*{order:4}',
@@ -479,6 +476,12 @@ window.__ModuleLoader__.load({
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
       (DESKTOP_LAYOUT_ON ? '@media ' + DESKTOP + '{' + desktopRules.join('') + '}' : '') +
+      // Dictation capture row, recording or not: the waveform (or status text)
+      // on the left, the buttons (cancel, stop) together on the right. The
+      // stop button shows a check mark instead of the stock stop square.
+      '[data-voice-activity]>button{order:1}' +
+      '.ddpbLW_captureRow button:has(use[href="#dsw-icon-stop-fill-regular"]) svg{display:none}' +
+      '.ddpbLW_captureRow button:has(use[href="#dsw-icon-stop-fill-regular"])::after{content:"";display:block;width:16px;height:16px;background:currentColor;-webkit-mask:' + CHECK_ICON + ' center/contain no-repeat;mask:' + CHECK_ICON + ' center/contain no-repeat}' +
       '@media (prefers-reduced-motion:reduce){.pI_x6G_sidebarCol,.wSkVaW_header{animation:none!important}}';
 
     // Model page and swipe gestures live in package-local chunks.
@@ -857,7 +860,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.2
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.47.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
