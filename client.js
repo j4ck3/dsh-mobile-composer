@@ -18,7 +18,6 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     // Set on <html> while the extra composer controls and status are shown.
     const ATTR = 'data-mobile-composer-expanded';
-    const STORAGE_KEY = 'dsh-mobile-composer.expanded';
     const SESSION_ATTR = 'data-mcomp-session';
     // Set on <html> while the chat header is open from the hamburger menu.
     const HEADER_ATTR = 'data-mcomp-header-open';
@@ -49,7 +48,9 @@ window.__ModuleLoader__.load({
       'html:not([' + ATTR + ']) :is(.uV2eYG_modes,.uV2eYG_dock){display:none}',
       'html[' + ATTR + '] .uV2eYG_row{flex-wrap:wrap}',
       'html[' + ATTR + '] .uV2eYG_tools{flex-wrap:wrap}',
-      'html[' + ATTR + '] .uV2eYG_dock{order:-1;position:relative;padding:0 40px 4px 0;flex-wrap:wrap;gap:8px}',
+      // Status info sits below the input box, shown only while the controls
+      // toggle is on (off again after a reload).
+      'html[' + ATTR + '] .uV2eYG_dock{position:relative;padding:4px 40px 0 0;flex-wrap:wrap;gap:8px}',
       // Round close button for the status info, top-right of the dock. Shown
       // whenever the info is shown on mobile, so it can be hidden without
       // tapping into the input to reach the controls toggle (which is hidden
@@ -492,20 +493,9 @@ window.__ModuleLoader__.load({
 
     // Model page and swipe gestures live in package-local chunks.
 
-    const readExpanded = () => {
-      try {
-        return localStorage.getItem(STORAGE_KEY) === '1';
-      } catch {
-        return false;
-      }
-    };
+    // Not persisted: the controls and status start hidden on every load.
     const writeExpanded = (on) => {
       document.documentElement.toggleAttribute(ATTR, on);
-      try {
-        localStorage.setItem(STORAGE_KEY, on ? '1' : '0');
-      } catch {
-        /* private mode: state just won't persist */
-      }
     };
 
     // Sliders glyph.
@@ -1082,7 +1072,9 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'layout', 'uiWorkspace'],
       apply(ctx) {
         ctx.effect(() => {
-          document.documentElement.toggleAttribute(ATTR, readExpanded());
+          // Start hidden on every load; the toggle shows the controls and
+          // status only until the next reload.
+          document.documentElement.toggleAttribute(ATTR, false);
           return () => document.documentElement.removeAttribute(ATTR);
         }, 'dsh-mobile-composer: expanded state');
         ctx.effect(() => installLiveDictation(ctx), 'dsh-mobile-composer: live dictation preview');
@@ -1203,7 +1195,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.52.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.52.1
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
