@@ -1,4 +1,4 @@
-// "Session finished" notifications. Package-local chunk of
+// "Session finished" and "Question waiting" notifications. Package-local chunk of
 // @local/dsh-mobile-composer, loaded on demand by client.js through
 // require.async. Self-contained: it may require only platform modules, never
 // another client*.js file.
@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
         asked.then((permission) => {
           if (permission === 'granted') {
             setWanted(true);
-            void show('Notifications on', { body: 'You will be told when a session finishes.', tag: 'mcomp-notify-test' });
+            void show('Notifications on', { body: 'You will be told when a session finishes or asks you a question.', tag: 'mcomp-notify-test' });
           }
           rerender();
         });
@@ -145,6 +145,38 @@ window.__ModuleLoader__.load({
         bell(on),
         h('span', null, label),
       );
+    }
+
+    // A session asking the user a question (the ask_user_question card) is a
+    // pending interaction of kind "question" in the shared Session status
+    // (useSessionStatus, the source of the sidebar's "Answer" badge). Each new
+    // request (a new key) notifies once; the first snapshot only records
+    // what is already pending, so a reload does not replay them.
+    function makeQuestionWatcher(titleOf) {
+      let seen;
+      return function QuestionWatcher({ useSessionStatus }) {
+        const statuses = useSessionStatus((snapshot) => snapshot);
+        React.useEffect(() => {
+          const pending = new Map();
+          for (const [id, status] of statuses ?? []) {
+            const interaction = status?.pendingInteraction;
+            if (interaction?.kind === 'question') pending.set(id, interaction.key);
+          }
+          const before = seen;
+          seen = new Set(pending.values());
+          if (before === undefined || !active()) return;
+          if (document.visibilityState === 'visible' && document.hasFocus()) return;
+          for (const [id, key] of pending) {
+            if (before.has(key)) continue;
+            void show('Question waiting', {
+              body: titleOf(id) || 'A session is asking you a question',
+              tag: 'mcomp-question-' + id,
+              data: { sessionId: id },
+            });
+          }
+        }, [statuses]);
+        return null;
+      };
     }
 
     function installNotify(ctx) {
@@ -179,6 +211,20 @@ window.__ModuleLoader__.load({
         if (active()) void register();
         return () => navigator.serviceWorker.removeEventListener('message', onMessage);
       }, 'dsh-mobile-composer: notification taps');
+
+      ctx.inject(['sessions'], (scope) => {
+        const titleOf = (id) => scope.sessions.list.getSnapshot().byId[id]?.displayTitle ?? '';
+        scope.effect(
+          () =>
+            ctx.slots.inject('shell.overlay', () =>
+              ctx.slots.register(
+                { name: 'shell.overlay', id: 'mobile-composer-question-notify', order: 1000, label: 'Question notifications' },
+                makeQuestionWatcher(titleOf),
+              ),
+            ),
+          'dsh-mobile-composer: question notifications',
+        );
+      });
 
       // Running -> not running on a top-level session is "finished". The first
       // snapshot only records state, so a reload never replays old endings.
