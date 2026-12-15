@@ -19,10 +19,11 @@ window.__ModuleLoader__.load({
     // per-Session ModelDirectory the stock picker uses (ctx.modelDirectories,
     // from @deepseek-ai/dsh-client-ui-model-selection).
     const ReactDOMClient = require('react-dom/client');
+    const ReactDOM = require('react-dom');
     const PAGE_CSS = [
       '.mcomp-page{position:fixed;inset:0;box-sizing:border-box;overflow:hidden;z-index:2000;display:flex;flex-direction:column;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}',
       '.mcomp-head{display:flex;align-items:center;gap:8px;flex:none;padding:6px 8px 2px 14px}',
-      '.mcomp-title{flex:1;font-size:15px;font-weight:600}',
+      '.mcomp-page-title{flex:1;font-size:15px;font-weight:600;line-height:30px}',
       '.mcomp-close{margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:999px;background:var(--dsw-specific-selector);color:inherit;font-size:13px;cursor:pointer}',
       '.mcomp-search{flex:none;margin:4px 10px;height:34px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none}',
       '.mcomp-list{flex:1;min-height:0;overflow-y:auto;padding:0 6px 12px;-webkit-overflow-scrolling:touch}',
@@ -33,7 +34,7 @@ window.__ModuleLoader__.load({
       '.mcomp-foot{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--dsw-alias-border-l2)}',
       '.mcomp-efforts{flex:1;min-width:0;display:flex;align-items:center;gap:8px}',
       '.mcomp-effort-step{flex:none;width:36px;height:30px;display:grid;place-items:center;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation}',
-      '.mcomp-effort-value{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.mcomp-effort-value{flex:1;min-width:0;padding-left:4px;text-align:left;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.mcomp-effort-value small{display:block;font-size:10px;font-weight:400;color:var(--dsw-alias-label-tertiary)}',
       '.mcomp-page button:disabled{opacity:.5}',
       '.mcomp-note{padding:8px 14px;font-size:12px;color:var(--dsw-alias-label-tertiary)}',
@@ -198,20 +199,22 @@ window.__ModuleLoader__.load({
           : h(
               'div',
               { className: 'mcomp-efforts', role: 'group', 'aria-label': 'Reasoning effort' },
-              stepButton(-1, '\u25BC', 'Lower reasoning effort'),
+              // Level on the left, both steps together on the right, next to
+              // Close, so one thumb reaches all of them.
               h(
                 'div',
                 { className: 'mcomp-effort-value', 'aria-live': 'polite' },
                 h('small', null, 'Effort'),
                 activeIndex === -1 ? '\u2014' : efforts[activeIndex].label,
               ),
+              stepButton(-1, '\u25BC', 'Lower reasoning effort'),
               stepButton(1, '\u25B2', 'Raise reasoning effort'),
             );
 
       return h(
         'div',
         { ref: pageRef, className: 'mcomp-page', role: 'dialog', 'aria-modal': true, 'aria-label': 'Model' },
-        h('div', { className: 'mcomp-head' }, h('div', { className: 'mcomp-title' }, 'Model')),
+        h('div', { className: 'mcomp-head' }, h('div', { className: 'mcomp-page-title' }, 'Model')),
         // Never auto-focused: the keyboard stays down until the field is tapped.
         total > 6
           ? h('input', {
@@ -243,12 +246,26 @@ window.__ModuleLoader__.load({
     // the composer tool row. Hidden in phone/PWA windows, where the model page
     // carries the same stepper.
     const STEPPER_CSS = [
-      '.mcomp-dstep{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 2px;border-radius:999px;color:var(--dsw-alias-label-secondary);font-size:12px;user-select:none}',
-      '.mcomp-dstep button{width:20px;height:20px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:9px;line-height:1;cursor:pointer}',
+      '.mcomp-dstep{display:inline-flex;align-items:center;gap:3px;height:30px;padding:0 2px;border-radius:999px;color:var(--dsw-alias-label-secondary);font-size:13px;user-select:none}',
+      '.mcomp-dstep button{width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:12px;line-height:1;cursor:pointer}',
       '.mcomp-dstep button:hover:not(:disabled){background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
       '.mcomp-dstep button:disabled{opacity:.35;cursor:default}',
-      '.mcomp-dstep span{min-width:3.5em;text-align:center;white-space:nowrap}',
-      '@media ' + SCOPE + '{.mcomp-dstep{display:none}}',
+      '.mcomp-dstep .mcomp-dstep-level{width:auto;min-width:4em;height:28px;padding:0 10px;font-size:13px;white-space:nowrap}',
+      '.mcomp-dstep .mcomp-dstep-level[aria-expanded="true"]{background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
+      // Effort list opened from the level label. Portaled to the body and
+      // placed above the label, since the composer sits at the bottom.
+      '.mcomp-dmenu{position:fixed;z-index:1200;box-sizing:border-box;min-width:160px;padding:6px;border-radius:12px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major));-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,none);backdrop-filter:var(--dsw-menu-backdrop-filter,none);box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 10px 30px rgba(0,0,0,.32);color:var(--dsw-alias-label-primary);font-size:14px;line-height:18px}',
+      '.mcomp-dmenu-title{padding:5px 9px 4px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
+      '.mcomp-dmenu-item{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}',
+      '.mcomp-dmenu-item:is(:hover,:focus-visible){background:var(--dsw-alias-interactive-bg-hover);outline:none}',
+      '.mcomp-dmenu-item span{flex:1 1 auto;white-space:nowrap}',
+      '.mcomp-dmenu-item[aria-checked="true"]{color:var(--dsw-alias-state-business-primary)}',
+      '.mcomp-dmenu-item:disabled{opacity:.5;cursor:default}',
+      // The stepper already shows the level, so the model button drops its
+      // own effort label while the stepper is there. Phone/PWA windows hide
+      // the stepper and keep the label (stock display: block).
+      '.uV2eYG_row:has(.mcomp-dstep) ._7KE1Ra_triggerEffort{display:none}',
+      '@media ' + SCOPE + '{.mcomp-dstep{display:none}.uV2eYG_row:has(.mcomp-dstep) ._7KE1Ra_triggerEffort{display:block}}',
     ].join('');
 
     function makeEffortStepper(modelDirectories) {
@@ -267,6 +284,8 @@ window.__ModuleLoader__.load({
         React.useEffect(() => {
           directory?.load().catch(() => {});
         }, [directory]);
+        const [open, setOpen] = React.useState(false);
+        const levelRef = React.useRef(null);
         if (state === null) return null;
         const { efforts, activeIndex, selectionAt } = effortStateOf(state);
         if (efforts.length < 2) return null;
@@ -289,10 +308,129 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'mcomp-dstep', role: 'group', 'aria-label': 'Reasoning effort' },
           button(-1, '\u25BC', 'Lower reasoning effort'),
-          h('span', { 'aria-live': 'polite' }, activeIndex === -1 ? '\u2014' : efforts[activeIndex].label),
+          h(
+            'button',
+            {
+              ref: levelRef,
+              type: 'button',
+              className: 'mcomp-dstep-level',
+              'aria-haspopup': 'menu',
+              'aria-expanded': open,
+              'aria-live': 'polite',
+              title: 'Choose reasoning effort',
+              disabled: busy,
+              onClick: () => setOpen((was) => !was),
+            },
+            activeIndex === -1 ? '\u2014' : efforts[activeIndex].label,
+          ),
           button(1, '\u25B2', 'Raise reasoning effort'),
+          open &&
+            h(EffortMenu, {
+              anchor: levelRef.current,
+              efforts,
+              activeIndex,
+              busy,
+              onPick: (index) => {
+                setOpen(false);
+                levelRef.current?.focus();
+                const selection = selectionAt(index);
+                if (selection !== undefined && index !== activeIndex) directory.select(selection).catch(() => {});
+              },
+              onClose: (refocus) => {
+                setOpen(false);
+                if (refocus) levelRef.current?.focus();
+              },
+            }),
         );
       };
+    }
+
+    // The effort list under the level label: one entry per level of the
+    // current model, the active one checked. Closes on a pick, Escape, a press
+    // outside, the wheel outside it and resize.
+    function EffortMenu({ anchor, efforts, activeIndex, busy, onPick, onClose }) {
+      const ref = React.useRef(null);
+      const [pos, setPos] = React.useState(null);
+      React.useLayoutEffect(() => {
+        if (anchor == null || ref.current === null) return;
+        const a = anchor.getBoundingClientRect();
+        const r = ref.current.getBoundingClientRect();
+        const x = Math.max(8, Math.min(a.left + a.width / 2 - r.width / 2, window.innerWidth - r.width - 8));
+        const above = a.top - r.height - 6;
+        setPos({ x, y: above >= 8 ? above : Math.min(a.bottom + 6, window.innerHeight - r.height - 8) });
+        const items = ref.current.querySelectorAll('.mcomp-dmenu-item');
+        (items[activeIndex] ?? items[0])?.focus({ preventScroll: true });
+      }, [anchor]);
+      React.useEffect(() => {
+        const inside = (event) => event.target instanceof Node && (ref.current?.contains(event.target) || anchor?.contains(event.target));
+        const onDown = (event) => {
+          if (!inside(event)) onClose(false);
+        };
+        const onKey = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onClose(true);
+            return;
+          }
+          if (event.key === 'Tab') {
+            onClose(false);
+            return;
+          }
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+          if (!ref.current?.contains(document.activeElement)) return;
+          event.preventDefault();
+          const items = [...ref.current.querySelectorAll('.mcomp-dmenu-item')];
+          const at = items.indexOf(document.activeElement);
+          const next =
+            event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          items[next]?.focus();
+        };
+        const onWheel = (event) => {
+          if (!inside(event)) onClose(false);
+        };
+        const onResize = () => onClose(false);
+        document.addEventListener('pointerdown', onDown, true);
+        document.addEventListener('keydown', onKey, true);
+        document.addEventListener('wheel', onWheel, { capture: true, passive: true });
+        window.addEventListener('resize', onResize);
+        return () => {
+          document.removeEventListener('pointerdown', onDown, true);
+          document.removeEventListener('keydown', onKey, true);
+          document.removeEventListener('wheel', onWheel, true);
+          window.removeEventListener('resize', onResize);
+        };
+      }, [anchor, onClose]);
+      return ReactDOM.createPortal(
+        h(
+          'div',
+          {
+            ref,
+            className: 'mcomp-dmenu',
+            role: 'menu',
+            'aria-label': 'Reasoning effort',
+            style: pos === null ? { left: 0, top: 0, visibility: 'hidden' } : { left: pos.x + 'px', top: pos.y + 'px' },
+          },
+          h('div', { className: 'mcomp-dmenu-title', 'aria-hidden': true }, 'Reasoning effort'),
+          efforts.map((level, index) =>
+            h(
+              'button',
+              {
+                key: level.key,
+                type: 'button',
+                role: 'menuitemradio',
+                className: 'mcomp-dmenu-item',
+                'aria-checked': index === activeIndex,
+                disabled: busy,
+                onClick: () => onPick(index),
+              },
+              h('span', null, level.label),
+              index === activeIndex ? '\u2713' : null,
+            ),
+          ),
+        ),
+        document.body,
+      );
     }
 
     function installEffortStepper(ctx) {

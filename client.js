@@ -49,7 +49,14 @@ window.__ModuleLoader__.load({
       'html:not([' + ATTR + ']) :is(.uV2eYG_modes,.uV2eYG_dock){display:none}',
       'html[' + ATTR + '] .uV2eYG_row{flex-wrap:wrap}',
       'html[' + ATTR + '] .uV2eYG_tools{flex-wrap:wrap}',
-      'html[' + ATTR + '] .uV2eYG_dock{padding:4px 0 0;flex-wrap:wrap;gap:8px}',
+      'html[' + ATTR + '] .uV2eYG_dock{order:-1;position:relative;padding:0 40px 4px 0;flex-wrap:wrap;gap:8px}',
+      // Round close button for the status info, top-right of the dock. Shown
+      // whenever the info is shown on mobile, so it can be hidden without
+      // tapping into the input to reach the controls toggle (which is hidden
+      // while the editor is not focused).
+      '.mcomp-dock-close{position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:999px;background:var(--mc-fill);color:var(--dsw-alias-label-primary);cursor:pointer;touch-action:manipulation}',
+      '.mcomp-dock-close svg{width:14px;height:14px}',
+      '.mcomp-dock-close:active{background:var(--dsw-alias-interactive-bg-hover)}',
 
       // Controls toggle: same round shape as +, filled while on.
       '.mcomp-toggle{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer}',
@@ -223,7 +230,7 @@ window.__ModuleLoader__.load({
       // shows while the sidebar is collapsed, so it never covers the sidebar.
       '.pI_x6G_centerCol .wSkVaW_header{display:none}',
       '.pI_x6G_centerCol .wSkVaW_scrollBody{padding-top:calc(env(safe-area-inset-top) + 48px)}',
-      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{display:grid;position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:8px;right:8px;z-index:19;height:auto;padding:8px 12px 6px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:mcomp-drop .14s cubic-bezier(.2,.8,.2,1)}',
+      'html[' + HEADER_ATTR + '] .pI_x6G_frame[data-sidebar-collapsed] .pI_x6G_centerCol .wSkVaW_header{display:grid;position:absolute;top:calc(env(safe-area-inset-top) + 62px);left:8px;right:8px;z-index:19;height:auto;padding:8px 12px 6px;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.28);animation:mcomp-drop .14s cubic-bezier(.2,.8,.2,1)}',
       '.mcomp-menu,.whalefab-button{background:color-mix(in srgb,var(--dsw-alias-bg-base) 82%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
       '.mcomp-menu{position:absolute;top:calc(env(safe-area-inset-top) + 9.5px);right:max(10px,env(safe-area-inset-right));z-index:30;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:none;border-radius:10px;color:var(--dsw-alias-label-primary);cursor:pointer}',
       '.mcomp-menu svg{width:20px;height:20px}',
@@ -242,12 +249,15 @@ window.__ModuleLoader__.load({
       // Floating top controls: round glass buttons over the transcript,
       // which scrolls underneath and fades out behind them.
       '.pI_x6G_frame .whalefab-button,.mcomp-pill{background:var(--mc-glass);border:1px solid var(--mc-hair);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 4px 18px rgba(0,0,0,.18)}',
-      '.pI_x6G_frame .whalefab-button{top:calc(env(safe-area-inset-top) + 6px);left:max(12px,env(safe-area-inset-left));width:44px;height:44px;border-radius:999px}',
+      '.pI_x6G_frame .whalefab-button{top:calc(env(safe-area-inset-top) + 6px);left:max(12px,env(safe-area-inset-left));width:52px;height:52px;border-radius:999px}',
       '.pI_x6G_frame .whalefab-mark{width:22px;height:22px}',
-      '.mcomp-pill{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:max(12px,env(safe-area-inset-right));z-index:30;display:flex;align-items:center;box-sizing:border-box;height:44px;padding:0 3px;border-radius:999px}',
-      '.mcomp-pill .mcomp-menu,.mcomp-new{position:static;display:flex;align-items:center;justify-content:center;width:40px;height:38px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;-webkit-backdrop-filter:none;backdrop-filter:none}',
+      '.mcomp-pill{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:max(12px,env(safe-area-inset-right));z-index:30;display:flex;align-items:center;box-sizing:border-box;height:52px;padding:0 3px;border-radius:999px}',
+      '.mcomp-pill .mcomp-menu,.mcomp-new{position:static;display:flex;align-items:center;justify-content:center;width:48px;height:46px;padding:0;border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}',
+      // Visible press feedback, so a tap that starts a session reads as taken.
+      '.mcomp-new:active,.mcomp-new[data-pressed]{background:var(--mc-fill)}',
       '.mcomp-pill .mcomp-menu[aria-expanded="true"]{background:var(--mc-fill)}',
-      '.mcomp-new svg{width:20px;height:20px}',
+      '.mcomp-new svg{width:24px;height:24px}',
+      '.mcomp-pill .mcomp-menu svg{width:22px;height:22px}',
       '.mcomp-new:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}',
       '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-pill,.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-fade{display:none}',
       // Session name and output speed, always on screen: centred in the top
@@ -255,7 +265,7 @@ window.__ModuleLoader__.load({
       // about 98px). The chat header that carries the title stays hidden and
       // the status dock with the tok/s pill is folded away, so this is the
       // only place both show. Click-through, like the rest of the overlay.
-      '.mcomp-title{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:64px;right:106px;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;height:44px;min-width:0;pointer-events:none;text-align:center}',
+      '.mcomp-title{position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:72px;right:122px;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;height:52px;min-width:0;pointer-events:none;text-align:center}',
       '.mcomp-title-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary);font-family:var(--mc-serif);font-size:15px;font-weight:500;line-height:20px;letter-spacing:-.01em}',
       '.mcomp-title-tps{color:var(--mc-quiet);font-size:11px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.pI_x6G_frame:not([data-sidebar-collapsed]) .mcomp-title{display:none}',
@@ -362,7 +372,7 @@ window.__ModuleLoader__.load({
       '.uV2eYG_card::before{content:"";position:absolute;inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;z-index:-1;border-radius:16px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 24px rgba(0,0,0,.18);pointer-events:none}',
       'body:not([data-ds-dark-theme]) .uV2eYG_card::before{box-shadow:0 0 0 1px rgba(0,0,0,.09),0 6px 24px rgba(0,0,0,.06)}',
       '.uV2eYG_cardWorkspaceTrigger::after{inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;border-radius:16px}',
-      '.uV2eYG_scroll{margin:0;padding:0 48px 0 0}',
+      '.uV2eYG_scroll{margin:0;padding:0 80px 0 30px}',
       '.uV2eYG_input,.uV2eYG_hero .uV2eYG_input{min-height:46px;padding:11px 0 11px 18px}',
       '.uV2eYG_placeholder{inset:11px 0 auto 18px}',
       // Send (and stop) inside the box, bottom right.
@@ -375,16 +385,30 @@ window.__ModuleLoader__.load({
       '.uV2eYG_row{height:var(--mcd-row);padding:0 2px;gap:2px;flex-wrap:nowrap;justify-content:flex-start}',
       '.uV2eYG_row::before{content:"";order:2;flex:1 1 auto}',
       '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls,.uV2eYG_modes{display:contents}',
-      '.uV2eYG_add{order:0;width:28px;height:28px;background:transparent}',
+      // Attach (+): inside the box on the left, a round filled button like the
+      // iOS iMessage composer. The text scroll keeps room on both sides for
+      // the buttons inside the box.
+      '.uV2eYG_add{position:absolute;left:9px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);order:0;width:30px;height:30px;border-radius:999px;background:var(--dsw-specific-selector)}',
       '.uV2eYG_add svg{width:16px;height:16px}',
       '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
-      '.uV2eYG_activity{order:1}',
-      '.uV2eYG_activityExpanded{flex:1 1 auto}',
+      // Dictation (mic): inside the box, right next to the send button.
+      // Expanded (recording) it returns to the tool row so the capture row
+      // (cancel, waveform, stop) has room as before.
+      '.uV2eYG_activity{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 9px);order:1}',
+      '.uV2eYG_activityExpanded{position:static;flex:1 1 auto}',
+      // Dictation: while recording, the stock row is [cancel][waveform][stop]
+      // and the + button is hidden. Stop moves next to cancel so it lands where
+      // the mic button was, and a second click in the same place stops and
+      // transcribes: [cancel][stop][waveform], cancel taking the + slot.
+      '[data-voice-activity="recording"]>button:first-child{order:-2}',
+      '[data-voice-activity="recording"]>button:last-child{order:-1;margin-left:-10px}',
       '[data-slot="conversation.input.left"]>*{order:1}',
       '[data-slot="conversation.input.right"]>*{order:3}',
       '[data-slot="conversation.input.model"]>*{order:4}',
-      '[data-slot="conversation.input.permission"]>*{order:5}',
-      '[data-slot="conversation.input.plan"]>*{order:6}',
+      // The desktop effort stepper (▼ level ▲) sits just after the model.
+      '[data-slot="conversation.input.right"]>.mcomp-dstep{order:5}',
+      '[data-slot="conversation.input.permission"]>*{order:6}',
+      '[data-slot="conversation.input.plan"]>*{order:7}',
       // Model and access mode as plain text: no fill, icon or chevron.
       ':is(._7KE1Ra_trigger,.iWlSmW_trigger){height:26px;padding:0 6px;background:transparent;font-size:13px;color:var(--dsw-alias-label-primary)}',
       '._7KE1Ra_trigger>svg:last-child,.iWlSmW_triggerIcon,.iWlSmW_chevron{display:none}',
@@ -416,7 +440,7 @@ window.__ModuleLoader__.load({
       // short labels (data-mcd-short, set by the dock effect below); a pill
       // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
       '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
-      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2 + 62px);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 62px - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
+      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
       // In a narrow column (right sidebar open) items that do not fit wrap to
       // a second line, which the fixed height clips, so whole items drop off
       // the end instead of squeezing into each other.
@@ -444,7 +468,7 @@ window.__ModuleLoader__.load({
     // The sidebar slides in fast when it opens (keyframes live outside @media);
     // closing stays instant, and reduced-motion users get no slide.
     const css =
-      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.whalefab-button{display:none}' +
+      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.mcomp-dock-close,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
@@ -513,6 +537,30 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // X glyph for the status close button.
+    const closeIcon = h(
+      'svg',
+      { viewBox: '0 0 20 20', width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', 'aria-hidden': true },
+      h('path', { d: 'M5.5 5.5l9 9M14.5 5.5l-9 9' }),
+    );
+
+    // Close button for the mobile status dock. The dock is only shown while
+    // the expanded state is on, so this shows exactly when the info does.
+    // On desktop it is hidden by the base CSS.
+    function DockClose() {
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: 'mcomp-dock-close',
+          'aria-label': 'Hide controls and status',
+          title: 'Hide controls and status',
+          onClick: () => writeExpanded(false),
+        },
+        closeIcon,
+      );
+    }
+
     // Hamburger glyph.
     const menuIcon = h(
       'svg',
@@ -553,8 +601,21 @@ window.__ModuleLoader__.load({
 
     // Top-right glass pill, Claude-app style: New session, then the chat
     // header menu. New session starts a draft in the current workspace.
+    //
+    // On touch, New session runs on touchend rather than on the synthetic
+    // click. With the keyboard open, the first tap on iOS went to dismissing
+    // it: focus left the composer, the page shifted under the finger and the
+    // click never reached the button, so the tap seemed to do nothing.
+    // Running on touchend (and cancelling the synthetic click) acts on the
+    // first tap whatever the keyboard does. A touch that moves off the button
+    // or scrolls does not count. Mouse and keyboard keep the plain click.
     const makeTopPill = (startSession) =>
       function TopPill() {
+        const touch = React.useRef(null);
+        const run = () => {
+          setHeaderOpen(false);
+          startSession();
+        };
         return h(
           'div',
           { className: 'mcomp-pill' },
@@ -565,10 +626,34 @@ window.__ModuleLoader__.load({
               className: 'mcomp-new',
               'aria-label': 'New session',
               title: 'New session',
-              onClick: () => {
-                setHeaderOpen(false);
-                startSession();
+              onTouchStart: (event) => {
+                const t = event.touches[0];
+                touch.current = event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+                event.currentTarget.setAttribute('data-pressed', '');
               },
+              onTouchMove: (event) => {
+                const t = event.touches[0];
+                if (touch.current !== null && Math.hypot(t.clientX - touch.current.x, t.clientY - touch.current.y) > 12) touch.current = null;
+              },
+              onTouchCancel: (event) => {
+                touch.current = null;
+                event.currentTarget.removeAttribute('data-pressed');
+              },
+              onTouchEnd: (event) => {
+                const button = event.currentTarget;
+                button.removeAttribute('data-pressed');
+                const start = touch.current;
+                touch.current = null;
+                if (start === null) return;
+                const t = event.changedTouches[0];
+                const r = button.getBoundingClientRect();
+                // Generous slop: the finger may land just outside the pill.
+                if (t.clientX < r.left - 8 || t.clientX > r.right + 8 || t.clientY < r.top - 8 || t.clientY > r.bottom + 8) return;
+                event.preventDefault(); // no synthetic click, no focus change
+                document.activeElement instanceof HTMLElement && document.activeElement.blur();
+                run();
+              },
+              onClick: run,
             },
             newIcon,
           ),
@@ -708,6 +793,16 @@ window.__ModuleLoader__.load({
         );
         ctx.effect(
           () =>
+            ctx.slots.inject('conversation.composer.dock', () =>
+              ctx.slots.register(
+                { name: 'conversation.composer.dock', id: 'mobile-composer-dock-close', order: 102, label: 'Status close' },
+                DockClose,
+              ),
+            ),
+          'dsh-mobile-composer: status close',
+        );
+        ctx.effect(
+          () =>
             ctx.slots.inject('shell.overlay', () =>
               ctx.slots.register({ name: 'shell.overlay', id: 'mobile-composer-top-title', order: 5, label: 'Session title and speed' }, TopTitle),
             ),
@@ -756,7 +851,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ beside the stock model button. v2.42.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),

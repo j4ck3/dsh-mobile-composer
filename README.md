@@ -7,11 +7,14 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 - **Claude-app look:** a charcoal background (warm off-white in light mode), assistant replies in a 17px serif with roomier lists and soft blue inline-code chips, a rounded composer card with round filled buttons (+, controls, model pill, mic, white send circle), a quieter response action row, and floating glass buttons at the top: the sidebar button on the left and a pill on the right with New session and the chat header menu. The transcript fades out under them.
 
 - **Composer:** 16px text (iOS Safari stops zooming on focus), round touch-sized buttons, and a toggle that shows the permission and plan controls and the status line only when you need them.
+- **Status info (mobile):** when shown, the status pills appear above the input box, with a round close button at their top right, so they can be hidden without tapping into the input to reach the controls toggle.
 - **Model picker:** a full-screen model page with search and a down/up stepper for the current model's reasoning effort. Stepping keeps the page open.
-- **Effort stepper (desktop):** a compact `▼ level ▲` control beside the stock model button, in the composer tool row.
+- **Dictation:** while recording, the stop button sits where the mic was, so a second click on the mic spot stops and transcribes. Cancel takes the + button's place.
+- **Effort stepper (desktop):** a compact `▼ level ▲` control right of the stock model button, in the composer tool row. Click the level to pick any effort from a list.
+- **Composer (desktop):** like the iOS iMessage box: the attach (+) button sits inside the box on the left as a round filled button, and the dictation button sits inside the box next to the send button.
 - **Chat header:** moved behind a hamburger button, so the transcript gets the full screen.
 - **Sidebar:** opens full screen with a single top bar of icon buttons. Swipe right on the chat to open it and swipe left to close it. Opening it closes the keyboard.
-- **New session:** one tap starts the session and closes the full-screen sidebar. The stock UI left the sidebar open over the new session, so a second tap was needed.
+- **New session:** the top-right button is touch-sized and acts on the first tap, even with the keyboard open. In the sidebar, one tap starts the session and closes the full-screen sidebar. The stock UI left the sidebar open over the new session, so a second tap was needed.
 - **Session rows:** one tap opens a session. The archive and menu buttons are always visible instead of appearing on hover.
 - **Search:** sidebar search includes archived sessions while a query is typed, and tapping an archived result unarchives and opens it. Full-text message search is enabled by turning on `session-query-sqlite` in `cordis.patch.yml`.
 - **Question cards:** the whole card scrolls, so a long question never hides the answers.
