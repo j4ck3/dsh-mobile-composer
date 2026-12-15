@@ -319,6 +319,7 @@ window.__ModuleLoader__.load({
       '.uV2eYG_placeholder{inset:3px 14px auto 18px;color:var(--mc-quiet)}',
       '.uV2eYG_hero .uV2eYG_input{min-height:52px}',
       '.uV2eYG_row{padding:4px 8px 8px;gap:8px}',
+      '.uV2eYG_card>.mcomp-live{top:13px;right:14px}',
       '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls{gap:8px}',
       '.uV2eYG_trailing{flex:1 1 auto;justify-content:flex-end}',
       '.uV2eYG_standardControls{margin-right:auto}',
@@ -443,7 +444,6 @@ window.__ModuleLoader__.load({
       // short labels (data-mcd-short, set by the dock effect below); a pill
       // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
       '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
-      '.uV2eYG_root>.mcomp-live{left:calc(50% - var(--mcd-card-w) / 2);right:auto;width:var(--mcd-card-w)}',
       '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
       // In a narrow column (right sidebar open) items that do not fit wrap to
       // a second line, which the fixed height clips, so whole items drop off
@@ -475,11 +475,11 @@ window.__ModuleLoader__.load({
       '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.mcomp-dock-close,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
-      // Live dictation transcript: a panel floating above the composer card
-      // while you speak (see installLiveDictation).
-      '.uV2eYG_root{position:relative}' +
-      '.uV2eYG_root>.mcomp-live{position:absolute;left:8px;right:8px;bottom:100%;margin-bottom:6px;z-index:40;box-sizing:border-box;max-height:30vh;overflow:hidden;padding:8px 14px;border-radius:14px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 6px 24px rgba(0,0,0,.25);color:var(--dsw-alias-label-primary);font-size:14px;line-height:20px;white-space:pre-wrap;pointer-events:none}' +
-      '.uV2eYG_root>.mcomp-live:empty{display:none}' +
+      // Live dictation transcript: shown inside the input box, where the text
+      // would appear (see installLiveDictation).
+      '.uV2eYG_card>.mcomp-live{position:absolute;left:18px;right:18px;top:11px;z-index:6;max-height:40px;overflow:hidden;color:var(--dsw-alias-label-primary);font:inherit;white-space:pre-wrap;pointer-events:none}' +
+      '.uV2eYG_card>.mcomp-live:empty{display:none}' +
+      '.uV2eYG_card:has(>.mcomp-live:not(:empty)) .uV2eYG_placeholder{visibility:hidden}' +
       '@media ' + SCOPE + '{' + rules.join('') + '}' +
       (DESKTOP_LAYOUT_ON ? '@media ' + DESKTOP + '{' + desktopRules.join('') + '}' : '') +
       // Dictation capture row, recording or not: the waveform (or status text)
@@ -765,13 +765,27 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'mcomp-fade', 'aria-hidden': true });
     }
 
-    // ---- Live dictation preview -------------------------------------------
+    // ---- Live dictation ----------------------------------------------------
     // The stock dictation records the whole clip and transcribes it once, when
-    // you stop. To show the words while you speak, the same microphone stream
-    // is read here as well: the audio recorded so far is re-transcribed every
-    // second or so with the same provider, and the text is shown in a panel
-    // above the composer. The stock flow still inserts the final transcript
-    // when it finishes.
+    // you stop. To show the words as you speak, the same microphone stream is
+    // read here as well: the audio since the last committed phrase is
+    // re-transcribed every few hundred milliseconds with the same provider and
+    // the text is written into the input box. When a pause is heard the phrase
+    // is committed, so only the next phrase has to be transcribed. The
+    // check-mark stop button inserts the live text straight away and cancels
+    // the stock wait for the whole-clip transcription.
+    const liveInputActions = new Map(); // sessionId -> InputActions
+    function LiveDictationProbe({ sessionId, inputActions }) {
+      liveInputActions.set(sessionId, inputActions);
+      React.useEffect(
+        () => () => {
+          if (liveInputActions.get(sessionId) === inputActions) liveInputActions.delete(sessionId);
+        },
+        [sessionId, inputActions],
+      );
+      return null;
+    }
+
     function installLiveDictation(ctx) {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices) return () => {};
       let lastStream = null;
@@ -830,6 +844,53 @@ window.__ModuleLoader__.load({
         }
         return bytes;
       };
+      const range = (s, startAt, endAt) => {
+        const out = new Float32Array(Math.max(0, endAt - startAt));
+        let at = 0;
+        for (const chunk of s.chunks) {
+          const chunkEnd = at + chunk.length;
+          if (chunkEnd <= startAt) {
+            at = chunkEnd;
+            continue;
+          }
+          if (at >= endAt) break;
+          const from = Math.max(0, startAt - at);
+          const to = Math.min(chunk.length, endAt - at);
+          out.set(chunk.subarray(from, to), at + from - startAt);
+          at = chunkEnd;
+        }
+        return out;
+      };
+      const loudness = (s, startAt, endAt) => {
+        const samples = range(s, startAt, endAt);
+        let sum = 0;
+        for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+        return Math.sqrt(sum / Math.max(1, samples.length));
+      };
+      const wordKey = (word) => word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+      // Append a chunk's text to the committed text, dropping the words the
+      // overlap made it repeat.
+      const join = (committed, chunk) => {
+        const a = committed.trim();
+        const b = chunk.trim();
+        if (a === '') return b;
+        if (b === '') return a;
+        const aw = a.split(/\s+/);
+        const bw = b.split(/\s+/);
+        const max = Math.min(aw.length, bw.length);
+        for (let k = max; k > 0; k--) {
+          let same = true;
+          for (let i = 0; i < k; i++) {
+            const key = wordKey(bw[i]);
+            if (key === '' || key !== wordKey(aw[aw.length - k + i])) {
+              same = false;
+              break;
+            }
+          }
+          if (same) return k < bw.length ? a + ' ' + bw.slice(k).join(' ') : a;
+        }
+        return a + ' ' + b;
+      };
 
       const stopLive = () => {
         const s = live;
@@ -854,10 +915,11 @@ window.__ModuleLoader__.load({
       const startLive = () => {
         const row = document.querySelector('[data-voice-activity="recording"]');
         const card = row?.closest('.uV2eYG_card');
-        const root = card?.closest('.uV2eYG_root');
         const remote = ctx.get('remote.speech');
         const stream = lastStream;
-        if (root == null || remote == null || stream == null) return;
+        if (card == null || remote == null || stream == null) return;
+        const sessionId = card.getAttribute(SESSION_ATTR);
+        const actions = sessionId === null ? null : liveInputActions.get(sessionId) ?? null;
         let context;
         try {
           context = new AudioContext({ sampleRate: 16000 });
@@ -868,12 +930,28 @@ window.__ModuleLoader__.load({
             return;
           }
         }
-        const s = { active: true, abort: new AbortController(), chunks: [], length: 0, timer: 0, context, rate: context.sampleRate };
+        const s = {
+          active: true,
+          abort: new AbortController(),
+          chunks: [],
+          length: 0,
+          timer: 0,
+          context,
+          rate: context.sampleRate,
+          remote,
+          actions,
+          span: actions?.captureInsertion?.() ?? null,
+          committed: '',
+          committedAt: 0,
+          text: '',
+          selection: undefined,
+          finishing: false,
+        };
         live = s;
         const panel = document.createElement('div');
         panel.className = 'mcomp-live';
         panel.setAttribute('role', 'status');
-        root.appendChild(panel);
+        card.appendChild(panel);
         s.panel = panel;
         try {
           s.source = context.createMediaStreamSource(stream);
@@ -901,36 +979,87 @@ window.__ModuleLoader__.load({
           })
           .catch(() => {});
         const step = async () => {
-          if (!s.active) return;
+          if (!s.active || s.finishing) return;
           if (document.querySelector('[data-voice-activity="recording"]') === null) {
             stopLive();
             return;
           }
-          if (s.length >= s.rate * 0.4) {
+          const end = s.length;
+          const pending = end - s.committedAt;
+          if (pending >= s.rate * 0.25) {
             const started = performance.now();
             try {
-              const all = new Float32Array(s.length);
-              let at = 0;
-              for (const chunk of s.chunks) {
-                all.set(chunk, at);
-                at += chunk.length;
-              }
-              const request = { audioBase64: base64(wave(all, s.rate)), ...(s.selection ?? {}) };
+              const overlap = Math.round(s.rate * 0.3);
+              const from = Math.max(0, s.committedAt - overlap);
+              const samples = range(s, from, end);
+              const request = { audioBase64: base64(wave(samples, s.rate)), ...(s.selection ?? {}) };
               const result = await remote.transcribe(request, s.abort.signal);
-              if (s.active && result?.ok && typeof result.value?.text === 'string' && result.value.text !== '') {
-                s.panel.textContent = result.value.text;
+              if (s.active && !s.finishing && result?.ok && typeof result.value?.text === 'string') {
+                const joined = join(s.committed, result.value.text);
+                if (joined !== '') {
+                  s.text = joined;
+                  s.panel.textContent = joined;
+                  s.panel.scrollTop = s.panel.scrollHeight;
+                }
+                // Commit on a pause (or a long run without one) so only the
+                // next phrase is transcribed.
+                const quiet = loudness(s, Math.max(0, end - Math.round(s.rate * 0.3)), end) < 0.012;
+                if ((quiet && pending > s.rate * 0.5) || pending > s.rate * 5) {
+                  s.committed = joined;
+                  s.committedAt = end;
+                }
               }
-            } catch {
-              /* a partial attempt that failed leaves the last shown text */
-            }
-            if (!s.active) return;
+            } catch {}
+            if (!s.active || s.finishing) return;
             const took = performance.now() - started;
-            s.timer = setTimeout(step, Math.max(400, Math.min(2500, Math.round(took))));
+            s.timer = setTimeout(step, Math.max(40, 250 - took));
             return;
           }
-          s.timer = setTimeout(step, 400);
+          s.timer = setTimeout(step, 80);
         };
-        s.timer = setTimeout(step, 500);
+        s.timer = setTimeout(step, 60);
+      };
+
+      // Stop (the check mark): settle the uncommitted tail, write the text into
+      // the composer, then dismiss the stock recording without its whole-clip
+      // transcription.
+      const finishLive = async (button) => {
+        const s = live;
+        if (s === null || s.finishing) return;
+        s.finishing = true;
+        clearTimeout(s.timer);
+        const end = s.length;
+        let text = s.text;
+        try {
+          const overlap = Math.round(s.rate * 0.3);
+          const from = Math.max(0, s.committedAt - overlap);
+          const samples = range(s, from, end);
+          const request = { audioBase64: base64(wave(samples, s.rate)), ...(s.selection ?? {}) };
+          const result = await s.remote.transcribe(request, s.abort.signal);
+          if (result?.ok && typeof result.value?.text === 'string') {
+            const joined = join(s.committed, result.value.text);
+            if (joined !== '') text = joined;
+          }
+        } catch {}
+        if (text !== '' && s.actions !== null && s.span !== null) {
+          s.actions.insertText(text, s.span);
+        }
+        const row = button.closest('[data-voice-activity="recording"]');
+        const cancel = row?.querySelector('button');
+        stopLive();
+        cancel?.click();
+      };
+
+      const onCaptureClick = (event) => {
+        if (live === null || live.finishing) return;
+        const target = event.target instanceof Element ? event.target.closest('button') : null;
+        if (target === null) return;
+        if (target.closest('[data-voice-activity="recording"]') === null) return;
+        if (target.querySelector('use[href="#dsw-icon-stop-fill-regular"]') === null) return;
+        if (live.actions === null || live.span === null) return; // leave it to the stock flow
+        event.preventDefault();
+        event.stopPropagation();
+        void finishLive(target);
       };
 
       const check = () => {
@@ -940,8 +1069,10 @@ window.__ModuleLoader__.load({
       };
       const observer = new MutationObserver(check);
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-voice-activity'] });
+      document.addEventListener('click', onCaptureClick, true);
       return () => {
         observer.disconnect();
+        document.removeEventListener('click', onCaptureClick, true);
         stopLive();
         restore?.();
       };
@@ -955,6 +1086,29 @@ window.__ModuleLoader__.load({
           return () => document.documentElement.removeAttribute(ATTR);
         }, 'dsh-mobile-composer: expanded state');
         ctx.effect(() => installLiveDictation(ctx), 'dsh-mobile-composer: live dictation preview');
+        ctx.effect(
+          () =>
+            ctx.slots.inject('conversation.composer.dock', () =>
+              ctx.slots.register(
+                { name: 'conversation.composer.dock', id: 'mobile-composer-live-actions', order: 103, label: 'Live dictation actions' },
+                LiveDictationProbe,
+              ),
+            ),
+          'dsh-mobile-composer: live dictation actions',
+        );
+        // Also in the tool row: the hero composer of a blank Session renders
+        // this slot but not the dock, and the live dictation needs the
+        // composer actions there too.
+        ctx.effect(
+          () =>
+            ctx.slots.inject('conversation.input.right', () =>
+              ctx.slots.register(
+                { name: 'conversation.input.right', id: 'mobile-composer-live-actions', order: 900, label: 'Live dictation actions' },
+                LiveDictationProbe,
+              ),
+            ),
+          'dsh-mobile-composer: live dictation actions (tool row)',
+        );
         ctx.effect(
           () =>
             ctx.slots.inject('conversation.input.left', () =>
@@ -1049,7 +1203,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.49.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.50.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
