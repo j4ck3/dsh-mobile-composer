@@ -769,6 +769,8 @@ window.__ModuleLoader__.load({
         // Every window: colour-coded Think and tool rows with a timer per step. v2.41.0
         require.async('./client.activity.js').then((m) => m.installActivity(ctx), (e) => console.error('[dsh-mobile-composer] activity rows failed to load', e));
         // Right-click session menu (any window used with a mouse). v2.36.1
+        // Session menu: v2.42.1 runs pin/archive through the row's own buttons
+        // and keeps the replayed stock ⋯ menu hidden until it has closed.
         if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
         // Desktop only: right-sidebar Stats tab (opened from the sidebar guide).
         if (DESKTOP_LAYOUT_ON) require.async('./client.stats.js').then((m) => m.installStats(ctx), (e) => console.error('[dsh-mobile-composer] stats tab failed to load', e));

@@ -50,7 +50,7 @@ window.__ModuleLoader__.load({
       'html[data-mcv-mouse] [role="treeitem"][data-mcv-session] :is([class*="rowActions"]>button[data-context-menu-trigger],[class*="rowActions"]>span:has(>button):not(:has(.mcv-stamp))){position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}' +
       // While the stock menu is opened only to be read or replayed, keep it
       // invisible and out of the way.
-      'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;pointer-events:none!important}' +
+      'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important}' +
       '@media (prefers-reduced-motion:reduce){.mcv-menu{animation:none}}';
 
     // ---- glyphs (15px, 1.5 stroke, drawn for this plugin) -------------------
@@ -119,7 +119,7 @@ window.__ModuleLoader__.load({
         tick();
       });
     const closeStock = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    const readRowActions = async (row) => {
+    const readRowActionsNow = async (row) => {
       const trigger = triggerOf(row);
       if (trigger === null) return [];
       document.documentElement.setAttribute('data-mcv-probing', '');
@@ -132,23 +132,63 @@ window.__ModuleLoader__.load({
           .map((m) => ({ label: m.textContent.trim(), icon: m.querySelector('svg')?.outerHTML ?? '' }))
           .filter((a) => a.label !== '');
         closeStock();
-        await waitFor(() => document.querySelector(STOCK_MENU) === null, 400);
+        await waitFor(() => document.querySelector(STOCK_MENU) === null, 800);
         return actions;
       } finally {
         document.documentElement.removeAttribute('data-mcv-probing');
       }
     };
-    const invokeRowAction = async (row, label) => {
+    // Runs one of the row's stock actions.
+    //
+    // Direct path first: the row carries its own quick-action buttons (pin,
+    // archive) in rowActions, hidden by CSS but still mounted, labelled with
+    // the same text as the menu entry ("Pin session", "Archive session").
+    // Clicking that button runs the action without opening any menu, so
+    // nothing can flash on screen.
+    //
+    // Fallback (rename, fork, copy id): replay the entry through the stock ⋯
+    // menu while it is hidden. The menu stays hidden until it has fully left
+    // the DOM; removing the probing mark right after the click let the
+    // closing menu paint for a frame or two, which showed as a menu that
+    // flashed and vanished.
+    const directActionOf = (row, label) =>
+      [...row.querySelectorAll('[class*="rowActions"] button[aria-label]')].find(
+        (b) => !b.hasAttribute('data-context-menu-trigger') && b.getAttribute('aria-label').trim() === label,
+      ) ?? null;
+    let probing = Promise.resolve();
+    const invokeRowAction = (row, label) => {
+      // Serialise with any read still in flight, so two probes never share
+      // the hidden stock menu.
+      probing = probing.then(() => runRowAction(row, label)).catch((error) => {
+        console.error('[dsh-mobile-composer] session action failed', error);
+      });
+      return probing;
+    };
+    const readRowActions = (row) => {
+      const read = probing.then(() => readRowActionsNow(row));
+      probing = read.catch(() => {});
+      return read;
+    };
+    const runRowAction = async (row, label) => {
       if (!row?.isConnected) return;
+      const direct = directActionOf(row, label);
+      if (direct !== null) {
+        direct.click();
+        return;
+      }
       const trigger = triggerOf(row);
       if (trigger === null) return;
       document.documentElement.setAttribute('data-mcv-probing', '');
       try {
         trigger.click();
         const stock = await waitFor(() => document.querySelector(STOCK_MENU), 600);
-        const target = stock && [...stock.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent.trim() === label);
+        if (stock === null) return;
+        const target = [...stock.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent.trim() === label);
         if (target) target.click();
         else closeStock();
+        // Keep it hidden until the stock menu (and any exit animation) is gone.
+        if ((await waitFor(() => document.querySelector(STOCK_MENU) === null, 800)) === null) closeStock();
+        await waitFor(() => document.querySelector(STOCK_MENU) === null, 400);
       } finally {
         document.documentElement.removeAttribute('data-mcv-probing');
       }
