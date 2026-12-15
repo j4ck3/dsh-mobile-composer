@@ -380,7 +380,7 @@ window.__ModuleLoader__.load({
     const DESKTOP = 'not ' + '((display-mode: standalone) or (display-mode: fullscreen) or (display-mode: minimal-ui) or ((hover:none) and (pointer:coarse)))';
     const RETURN_ICON =
       'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M16 4.5v5.5a2 2 0 0 1-2 2H4.5%27/%3E%3Cpath d=%27M8 8.5 4.5 12 8 15.5%27/%3E%3C/svg%3E")';
-    // Up arrow for the send button (the orange square in the box).
+    // Up arrow for the send button (the blue square in the box).
     const SEND_ICON =
       'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27 fill=%27none%27 stroke=%27black%27 stroke-width=%271.8%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 16V4M5 9l5-5 5 5%27/%3E%3C/svg%3E")';
     // Check mark for the dictation stop button (stop and transcribe).
@@ -398,10 +398,10 @@ window.__ModuleLoader__.load({
       '.uV2eYG_scroll{margin:0;padding:0 0 44px 0}',
       '.uV2eYG_input,.uV2eYG_hero .uV2eYG_input{min-height:46px;padding:11px 0 11px 18px}',
       '.uV2eYG_placeholder{inset:11px 0 auto 18px}',
-      // Send (and stop) inside the box, bottom right: an orange rounded square
+      // Send (and stop) inside the box, bottom right: a DeepSeek-blue rounded square
       // with a white up arrow, like Claude's composer.
-      '.uV2eYG_primary{position:absolute;right:10px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);width:36px;height:36px;border-radius:12px;transform:none;background:#d97757;color:#fff}',
-      '.uV2eYG_primary:hover:not(:disabled){background:#c86646}',
+      '.uV2eYG_primary{position:absolute;right:10px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);width:36px;height:36px;border-radius:12px;transform:none;background:#4d6bfe;color:#fff}',
+      '.uV2eYG_primary:hover:not(:disabled){background:#3d5ae8}',
       '.uV2eYG_primary:disabled{opacity:.5}',
       '.uV2eYG_primary[aria-label="Send message"] svg{display:none}',
       '.uV2eYG_primary[aria-label="Send message"]::after{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:' + SEND_ICON + ' center/contain no-repeat;mask:' + SEND_ICON + ' center/contain no-repeat}',
@@ -1264,7 +1264,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.56.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.56.1
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
