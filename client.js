@@ -330,6 +330,9 @@ window.__ModuleLoader__.load({
       // input stays in place, the photo button uses it).
       '.mcomp-photo{display:grid;place-items:center;flex:none;padding:0;cursor:pointer;touch-action:manipulation}',
       '.uV2eYG_card .uV2eYG_add{display:none!important}',
+      // The dictation button shows only while the input is not being typed
+      // in; a recording in progress (expanded) always stays visible.
+      '.uV2eYG_card:has([role="textbox"]:focus) .uV2eYG_activity:not(.uV2eYG_activityExpanded){display:none!important}',
       '.mcomp-photo svg{width:18px;height:18px}',
       '.uV2eYG_add svg,.uV2eYG_card .ddpbLW_trigger svg{width:17px;height:17px}',
       '.mcomp-toggle[aria-pressed="true"]{background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
@@ -1257,7 +1260,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.55.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.55.1
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
