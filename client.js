@@ -324,7 +324,10 @@ window.__ModuleLoader__.load({
       '.uV2eYG_tools,.uV2eYG_trailing,.uV2eYG_standardControls{gap:8px}',
       '.uV2eYG_trailing{flex:1 1 auto;justify-content:flex-end}',
       '.uV2eYG_standardControls{margin-right:auto}',
-      ':is(.uV2eYG_add,.mcomp-toggle,.uV2eYG_card .ddpbLW_trigger){width:36px;height:36px;border:none;border-radius:999px;background:var(--mc-fill);color:var(--dsw-alias-label-primary)}',
+      ':is(.uV2eYG_add,.mcomp-toggle,.mcomp-photo,.uV2eYG_card .ddpbLW_trigger){width:36px;height:36px;border:none;border-radius:999px;background:var(--mc-fill);color:var(--dsw-alias-label-primary)}',
+      // Photo button: opens the system photo picker in one tap.
+      '.mcomp-photo{display:grid;place-items:center;flex:none;padding:0;cursor:pointer;touch-action:manipulation}',
+      '.mcomp-photo svg{width:18px;height:18px}',
       '.uV2eYG_add svg,.uV2eYG_card .ddpbLW_trigger svg{width:17px;height:17px}',
       '.mcomp-toggle[aria-pressed="true"]{background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
       '.uV2eYG_primary{width:36px;height:36px;background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
@@ -348,7 +351,7 @@ window.__ModuleLoader__.load({
       '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_tools{order:0;flex:none}',
       '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_scroll{order:1;flex:1 1 auto;min-width:0;max-height:24px;margin:0;overflow:hidden}',
       '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_trailing{order:2;flex:none}',
-      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) :is(.uV2eYG_standardControls,.uV2eYG_modes,[data-slot="conversation.input.left"]){display:none!important}',
+      '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) :is(.uV2eYG_standardControls,.uV2eYG_modes,[data-slot="conversation.input.left"]>:not(.mcomp-photo)){display:none!important}',
       '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_input{min-height:24px;padding:0 4px}',
       '.uV2eYG_card:not(:has([role="textbox"]:focus,.uV2eYG_activityExpanded,[data-slot="conversation.input.attachments"]>*)) .uV2eYG_placeholder{inset:0 4px auto;white-space:nowrap;display:block}',
     ];
@@ -473,7 +476,7 @@ window.__ModuleLoader__.load({
     // The sidebar slides in fast when it opens (keyframes live outside @media);
     // closing stays instant, and reduced-motion users get no slide.
     const css =
-      '.mcomp-toggle,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.mcomp-dock-close,.whalefab-button{display:none}' +
+      '.mcomp-toggle,.mcomp-photo,.mcomp-menu,.mcomp-pill,.mcomp-fade,.mcomp-title,.mcomp-dock-close,.whalefab-button{display:none}' +
       '@keyframes mcomp-slide-in{from{transform:translateX(-100%)}to{transform:none}}' +
       '@keyframes mcomp-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}' +
       // Live dictation transcript: shown inside the input box, where the text
@@ -563,6 +566,52 @@ window.__ModuleLoader__.load({
           onClick: () => writeExpanded(false),
         },
         closeIcon,
+      );
+    }
+
+    // Photo glyph (picture frame).
+    const photoIcon = h(
+      'svg',
+      { viewBox: '0 0 20 20', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+      h('rect', { x: 2.75, y: 3.75, width: 14.5, height: 12.5, rx: 2.5 }),
+      h('circle', { cx: 7, cy: 8, r: 1.4 }),
+      h('path', { d: 'M3 14l4-3.8 3 2.6 3.2-3.3 3.8 3.8' }),
+    );
+
+    // Mobile only: opens the system photo picker straight away (on iOS it
+    // starts at the most recent photos), skipping the + menu. It reuses the
+    // composer's own hidden file input, limited to images for this one pick,
+    // so the chosen photos attach exactly as through the menu.
+    function PhotoButton() {
+      const ref = React.useRef(null);
+      const pick = () => {
+        const input = ref.current?.closest('.uV2eYG_card')?.querySelector('input[type="file"]');
+        if (!(input instanceof HTMLInputElement)) return;
+        const previous = input.getAttribute('accept');
+        input.setAttribute('accept', 'image/*');
+        const restore = () => {
+          if (previous === null) input.removeAttribute('accept');
+          else input.setAttribute('accept', previous);
+          input.removeEventListener('change', restore);
+          input.removeEventListener('cancel', restore);
+        };
+        input.addEventListener('change', restore);
+        input.addEventListener('cancel', restore);
+        input.click();
+      };
+      return h(
+        'button',
+        {
+          ref,
+          type: 'button',
+          className: 'mcomp-photo',
+          'aria-label': 'Attach photos',
+          title: 'Attach photos',
+          // Keep the editor focused so the layout does not shift under the finger.
+          onMouseDown: (event) => event.preventDefault(),
+          onClick: pick,
+        },
+        photoIcon,
       );
     }
 
@@ -1113,6 +1162,16 @@ window.__ModuleLoader__.load({
         );
         ctx.effect(
           () =>
+            ctx.slots.inject('conversation.input.left', () =>
+              ctx.slots.register(
+                { name: 'conversation.input.left', id: 'mobile-composer-photo', order: -200, label: 'Attach photos' },
+                PhotoButton,
+              ),
+            ),
+          'dsh-mobile-composer: photo button',
+        );
+        ctx.effect(
+          () =>
             ctx.slots.inject('shell.overlay', () =>
               ctx.slots.register(
                 { name: 'shell.overlay', id: 'mobile-composer-header-menu', order: 10, label: 'New session and chat header menu' },
@@ -1195,7 +1254,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.52.1
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.53.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
