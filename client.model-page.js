@@ -29,8 +29,10 @@ window.__ModuleLoader__.load({
       '.mcomp-close{margin-left:auto;flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:999px;background:var(--dsw-specific-selector);color:inherit;font-size:13px;cursor:pointer}',
       '.mcomp-search{flex:none;margin:4px 10px;height:34px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:16px;outline:none}',
       '.mcomp-list{flex:1;min-height:0;overflow-y:auto;padding:0 6px 12px;-webkit-overflow-scrolling:touch}',
-      '.mcomp-group{position:sticky;top:0;z-index:1;padding:8px 8px 4px;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);background:var(--dsw-alias-bg-base)}',
-      '.mcomp-model{width:100%;display:flex;align-items:center;gap:6px;min-height:36px;margin:0 0 1px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}',
+      '.mcomp-group{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;padding:6px 8px 2px;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);background:var(--dsw-alias-bg-base)}',
+      '.mcomp-logo{flex:none;width:16px;height:16px;display:grid;place-items:center;border-radius:4px;color:#fff}',
+      '.mcomp-logo svg{width:12px;height:12px}',
+      '.mcomp-model{width:100%;display:flex;align-items:center;gap:6px;min-height:30px;margin:0;padding:0 10px 0 31px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:18px;text-align:left;cursor:pointer}',
       '.mcomp-model[data-selected]{background:var(--dsw-specific-selector)}',
       '.mcomp-model span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.mcomp-foot{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--dsw-alias-border-l2)}',
@@ -53,8 +55,72 @@ window.__ModuleLoader__.load({
     ].join('');
     // Desktop: the same page as a centred dialog instead of full screen.
     const PAGE_DESKTOP_CSS = [
-      '.mcomp-page{inset:10vh auto auto 50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(640px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 24px 70px rgba(0,0,0,.45)}',
+      '.mcomp-page{inset:10vh auto auto 50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(520px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 24px 70px rgba(0,0,0,.45)}',
+      '.mcomp-model{min-height:26px;font-size:13px}',
+      '.mcomp-model:hover:not([data-selected]){background:var(--dsw-alias-interactive-bg-hover)}',
+      '.mcomp-group{padding-top:8px}',
     ].join('');
+
+    // Small provider marks for the group headers, matched on the group's id
+    // and name. Simplified glyphs drawn for this plugin, each on its brand
+    // colour; an unknown provider gets a neutral chip with its initial.
+    const svg = (viewBox, ...children) => h('svg', { viewBox, fill: 'currentColor', 'aria-hidden': true }, ...children);
+    const LOGOS = [
+      {
+        test: /deepseek/,
+        bg: '#4d6bfe',
+        // Whale tail.
+        icon: () => svg('0 0 16 16', h('path', { d: 'M1.5 8.5c0 3 2.6 5 5.8 5 2.7 0 4.9-1.5 5.7-3.7.9.1 1.8-.4 2-1.3-.9.2-1.6-.1-2-.7l.1-1.3C13.1 4 11 2.5 8.6 2.5 5.7 2.5 4 4.6 4.4 7c-1.1-.3-2-.9-2.9-1.9z' })),
+      },
+      {
+        test: /claude|anthropic/,
+        bg: '#d97757',
+        // Eight-point burst.
+        icon: () =>
+          svg(
+            '0 0 16 16',
+            h('path', {
+              d: 'M8 1.5l1 4.1 3.6-2.3-2.3 3.6 4.1 1-4.1 1 2.3 3.6-3.6-2.3-1 4.1-1-4.1-3.6 2.3 2.3-3.6-4.1-1 4.1-1-2.3-3.6 3.6 2.3z',
+            }),
+          ),
+      },
+      {
+        test: /chatgpt|openai|codex|gpt/,
+        bg: '#10a37f',
+        // Interlocking ring.
+        icon: () =>
+          h(
+            'svg',
+            { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, 'aria-hidden': true },
+            h('path', { d: 'M8 2.2a2.8 2.8 0 0 1 2.7 2l.4 1.4 1.4.4a2.8 2.8 0 0 1 0 5.4l-1.4.4-.4 1.4a2.8 2.8 0 0 1-5.4 0l-.4-1.4-1.4-.4a2.8 2.8 0 0 1 0-5.4l1.4-.4.4-1.4A2.8 2.8 0 0 1 8 2.2z' }),
+            h('circle', { cx: 8, cy: 8, r: 1.6 }),
+          ),
+      },
+      {
+        test: /qwen/,
+        bg: '#615ced',
+        // Hexagon.
+        icon: () => svg('0 0 16 16', h('path', { d: 'M8 1.5l5.6 3.2v6.6L8 14.5l-5.6-3.2V4.7z M8 4.6L5.1 6.3v3.4L8 11.4l2.9-1.7V6.3z', fillRule: 'evenodd' })),
+      },
+      {
+        test: /glm|zhipu|z\.ai/,
+        bg: '#2f3fd1',
+        icon: () => svg('0 0 16 16', h('path', { d: 'M3 3.5h10v2L6.2 11h6.8v1.5H3v-2L9.8 5H3z' })),
+      },
+    ];
+    const ProviderLogo = ({ group, name }) => {
+      const key = (group.id + ' ' + name).toLowerCase();
+      const hit = LOGOS.find((logo) => logo.test.test(key));
+      const models = group.models.map((m) => (m.id + ' ' + m.name).toLowerCase()).join(' ');
+      // Mixed routers (e.g. "refuseless") take the mark of their first model.
+      const byModel = hit ?? LOGOS.find((logo) => logo.test.test(models));
+      if (byModel !== undefined) return h('span', { className: 'mcomp-logo', style: { background: byModel.bg }, 'aria-hidden': true }, byModel.icon());
+      return h(
+        'span',
+        { className: 'mcomp-logo', style: { background: 'var(--dsw-alias-border-l3)', fontSize: '10px', fontWeight: 700 }, 'aria-hidden': true },
+        name.trim().charAt(0).toUpperCase(),
+      );
+    };
 
     const providerRank = (id) => (id === 'deepseek-account' ? 0 : id === 'deepseek-official' ? 1 : 2);
     // Effort chips for one model; a model with no declared default also offers
@@ -211,7 +277,7 @@ window.__ModuleLoader__.load({
         const models = q === '' ? group.models : group.models.filter((m) => fuzzy(m.name, q));
         if (models.length === 0) continue;
         const groupName = group.id === 'deepseek-account' ? 'DeepSeek Account' : group.name;
-        rows.push(h('div', { key: 'g:' + group.id, className: 'mcomp-group' }, groupName));
+        rows.push(h('div', { key: 'g:' + group.id, className: 'mcomp-group' }, h(ProviderLogo, { group, name: groupName }), groupName));
         for (const model of models) {
           const selected = current !== null && current.provider === group.id && current.model === model.id;
           rows.push(
