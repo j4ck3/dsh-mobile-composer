@@ -426,6 +426,10 @@ window.__ModuleLoader__.load({
       // The desktop effort stepper (▼ level ▲) sits just after the model.
       '[data-slot="conversation.input.right"]>.mcomp-dstep{order:5}',
       '[data-slot="conversation.input.permission"]>*{order:6}',
+      // Access mode is hidden while it is Full access (the usual setting); a
+      // different mode shows here as a reminder. The model dialog has an
+      // "Access mode" row that brings the control back to change it.
+      'html:not([data-mcomp-show-access]) [data-slot="conversation.input.permission"]>:has(.iWlSmW_trigger[aria-label$="Full access"]){display:none}',
       '[data-slot="conversation.input.plan"]>*{order:7}',
       // Model and access mode as plain text: no fill, icon or chevron.
       ':is(._7KE1Ra_trigger,.iWlSmW_trigger){height:26px;padding:0 6px;background:transparent;font-size:13px;color:var(--dsw-alias-label-primary)}',
@@ -1264,7 +1268,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.56.3
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.57.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),

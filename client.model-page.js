@@ -53,6 +53,8 @@ window.__ModuleLoader__.load({
       '.mcomp-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .12s}',
       '.mcomp-switch[aria-checked="true"]::after{transform:translateX(16px)}',
       '.mcomp-switch:disabled{opacity:.5}',
+      '.mcomp-setting-value{flex:none;height:26px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;cursor:pointer}',
+      '.mcomp-setting-value:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
     ].join('');
     // Desktop: the same page as a centred dialog instead of full screen.
     const PAGE_DESKTOP_CSS = [
@@ -207,7 +209,61 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function ModelPage({ directory, sessionId, hooks, agentTeams, onPick, onEffort, onClose }) {
+    // Desktop: the composer hides the access-mode control while it is Full
+    // access. This row shows the current mode and, on click, closes the
+    // dialog and opens the stock access menu from its (re-shown) control.
+    const accessTrigger = (card) => card?.querySelector('.iWlSmW_trigger') ?? null;
+    const accessLabel = (trigger) => (trigger?.getAttribute('aria-label') ?? '').replace(/^.*current:\s*/, '');
+    const openAccessMenu = (card) => {
+      const root = document.documentElement;
+      root.setAttribute('data-mcomp-show-access', '');
+      requestAnimationFrame(() => {
+        const trigger = accessTrigger(card);
+        if (trigger === null) {
+          root.removeAttribute('data-mcomp-show-access');
+          return;
+        }
+        trigger.click();
+        // Hide it again once its menu has closed.
+        let seen = false;
+        const started = performance.now();
+        const watch = () => {
+          const open = trigger.getAttribute('aria-expanded') === 'true';
+          if (open) seen = true;
+          if ((seen && !open) || (!seen && performance.now() - started > 1500)) {
+            root.removeAttribute('data-mcomp-show-access');
+            return;
+          }
+          setTimeout(watch, 150);
+        };
+        setTimeout(watch, 150);
+      });
+    };
+    function AccessSetting({ card, onClose }) {
+      if (!window.matchMedia(DESKTOP).matches) return null;
+      const trigger = accessTrigger(card);
+      if (trigger === null) return null;
+      return h(
+        'div',
+        { className: 'mcomp-setting' },
+        h('span', { className: 'mcomp-setting-label' }, 'Access mode'),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'mcomp-setting-value',
+            onClick: () => {
+              onClose(false);
+              openAccessMenu(card);
+            },
+          },
+          accessLabel(trigger) || 'Change',
+          ' \u203A',
+        ),
+      );
+    }
+
+    function ModelPage({ directory, sessionId, hooks, agentTeams, card, onPick, onEffort, onClose }) {
       const state = React.useSyncExternalStore(
         (fn) => directory.store.subscribe(fn),
         () => directory.store.getSnapshot(),
@@ -325,6 +381,7 @@ window.__ModuleLoader__.load({
         state.error === null ? null : h('div', { className: 'mcomp-error', role: 'alert' }, state.error),
         ...state.failures.map((f) => h('div', { key: 'f:' + f.id, className: 'mcomp-error' }, f.name + ' failed to load: ' + f.message)),
         h(TeamSetting, { sessionId, hooks, agentTeams }),
+        h(AccessSetting, { card, onClose }),
         total === 0 ? h('div', { className: 'mcomp-note' }, state.status === 'loading' ? 'Loading models\u2026' : 'No models available.') : null,
         h('div', { ref: listRef, className: 'mcomp-list', role: 'menu' }, rows),
         total > 0 && rows.length === 0 ? h('div', { className: 'mcomp-note' }, 'No matching models.') : null,
@@ -631,9 +688,10 @@ window.__ModuleLoader__.load({
               sessionId,
               hooks: sessionHooks.get(sessionId) ?? null,
               agentTeams: ctx.get('remote.agentTeams') ?? null,
+              card,
               onPick,
               onEffort,
-              onClose: () => close(true),
+              onClose: (refocus = true) => close(refocus),
             }),
           );
           return true;
