@@ -50,7 +50,11 @@ window.__ModuleLoader__.load({
       'html[' + ATTR + '] .uV2eYG_tools{flex-wrap:wrap}',
       // Status info sits below the input box, shown only while the controls
       // toggle is on (off again after a reload).
-      'html[' + ATTR + '] .uV2eYG_dock{position:relative;padding:4px 40px 0 0;flex-wrap:wrap;gap:8px}',
+      'html[' + ATTR + '] .uV2eYG_dock{position:relative;padding:4px 40px 0 8px;flex-wrap:wrap;gap:0 16px;justify-content:flex-start;align-items:center}',
+      // Status text styled and placed like the transcript's "Deep diving"
+      // line: left-aligned with the message text, 13px, its colour, no pill
+      // chrome.
+      'html[' + ATTR + '] .uV2eYG_dock button:not(.mcomp-dock-close){height:26px;padding:0!important;border-radius:0!important;background:transparent!important;font-size:13px!important;color:var(--dsw-alias-label-deep-diving,var(--dsw-alias-label-secondary))!important}',
       // Round close button for the status info, top-right of the dock. Shown
       // whenever the info is shown on mobile, so it can be hidden without
       // tapping into the input to reach the controls toggle (which is hidden
@@ -1260,7 +1264,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.55.1
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.55.2
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
