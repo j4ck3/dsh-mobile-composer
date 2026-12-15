@@ -325,8 +325,11 @@ window.__ModuleLoader__.load({
       '.uV2eYG_trailing{flex:1 1 auto;justify-content:flex-end}',
       '.uV2eYG_standardControls{margin-right:auto}',
       ':is(.uV2eYG_add,.mcomp-toggle,.mcomp-photo,.uV2eYG_card .ddpbLW_trigger){width:36px;height:36px;border:none;border-radius:999px;background:var(--mc-fill);color:var(--dsw-alias-label-primary)}',
-      // Photo button: opens the system photo picker in one tap.
+      // Photo button: opens the system photo picker in one tap. It replaces
+      // the + attach menu on mobile; the + button is hidden (its hidden file
+      // input stays in place, the photo button uses it).
       '.mcomp-photo{display:grid;place-items:center;flex:none;padding:0;cursor:pointer;touch-action:manipulation}',
+      '.uV2eYG_card .uV2eYG_add{display:none!important}',
       '.mcomp-photo svg{width:18px;height:18px}',
       '.uV2eYG_add svg,.uV2eYG_card .ddpbLW_trigger svg{width:17px;height:17px}',
       '.mcomp-toggle[aria-pressed="true"]{background:var(--dsw-alias-label-primary);color:var(--mc-card)}',
@@ -1254,7 +1257,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.54.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.55.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
