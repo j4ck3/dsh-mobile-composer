@@ -314,7 +314,9 @@ window.__ModuleLoader__.load({
       '.mcomp-dstep button{width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:12px;line-height:1;cursor:pointer}',
       '.mcomp-dstep button:hover:not(:disabled){background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
       '.mcomp-dstep button:disabled{opacity:.35;cursor:default}',
-      '.mcomp-dstep .mcomp-dstep-level{width:auto;min-width:4em;height:28px;padding:0 10px;font-size:13px;white-space:nowrap}',
+      // Fixed-width label: the arrow buttons stay put whatever the level's text
+      // is (Default, Xhigh, ...).
+      '.mcomp-dstep .mcomp-dstep-level{flex:none;width:5.5em;height:28px;padding:0 8px;box-sizing:border-box;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.mcomp-dstep .mcomp-dstep-level[aria-expanded="true"]{background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
       // Effort list opened from the level label. Portaled to the body and
       // placed above the label, since the composer sits at the bottom.
