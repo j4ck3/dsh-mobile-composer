@@ -31,11 +31,10 @@ window.__ModuleLoader__.load({
       '.mcomp-model[data-selected]{background:var(--dsw-specific-selector)}',
       '.mcomp-model span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.mcomp-foot{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--dsw-alias-border-l2)}',
-      '.mcomp-efforts{flex:1;min-width:0;display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
-      '.mcomp-efforts::-webkit-scrollbar{display:none}',
-      '.mcomp-effort{flex:none;white-space:nowrap}',
-      '.mcomp-effort{height:26px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}',
-      '.mcomp-effort[aria-checked="true"]{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);border-color:transparent}',
+      '.mcomp-efforts{flex:1;min-width:0;display:flex;align-items:center;gap:8px}',
+      '.mcomp-effort-step{flex:none;width:36px;height:30px;display:grid;place-items:center;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;touch-action:manipulation}',
+      '.mcomp-effort-value{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.mcomp-effort-value small{display:block;font-size:10px;font-weight:400;color:var(--dsw-alias-label-tertiary)}',
       '.mcomp-page button:disabled{opacity:.5}',
       '.mcomp-note{padding:8px 14px;font-size:12px;color:var(--dsw-alias-label-tertiary)}',
       '.mcomp-error{margin:4px 10px;padding:6px 8px;border-radius:8px;font-size:12px;background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary)}',
@@ -49,6 +48,29 @@ window.__ModuleLoader__.load({
       if (r === undefined) return [];
       const list = r.efforts.map((e) => ({ key: e.id, effort: e.id, label: e.name }));
       return r.defaultEffort === undefined ? [{ key: '', effort: undefined, label: 'Default' }, ...list] : list;
+    };
+    // Effort levels of the Session's current model, the active one's index, and
+    // the selection that switches to the level at a given index (undefined when
+    // out of range). Shared by the phone page and the desktop stepper.
+    const effortStateOf = (state) => {
+      const current = state.current;
+      const currentModel =
+        current === null
+          ? undefined
+          : state.groups.find((g) => g.id === current.provider)?.models.find((m) => m.id === current.model);
+      const efforts = currentModel === undefined ? [] : effortsOf(currentModel);
+      const activeEffort = current?.reasoningEffort ?? currentModel?.reasoning?.defaultEffort;
+      const activeIndex = efforts.findIndex((level) => level.effort === activeEffort);
+      const selectionAt = (index) => {
+        const level = efforts[index];
+        if (level === undefined || current === null) return undefined;
+        return {
+          provider: current.provider,
+          model: current.model,
+          ...(level.effort === undefined ? {} : { reasoningEffort: level.effort }),
+        };
+      };
+      return { efforts, activeIndex, selectionAt };
     };
     // Case-insensitive ordered-subsequence match, like the stock search.
     const fuzzy = (name, query) => {
@@ -95,7 +117,7 @@ window.__ModuleLoader__.load({
       step();
     };
 
-    function ModelPage({ directory, onPick, onClose }) {
+    function ModelPage({ directory, onPick, onEffort, onClose }) {
       const state = React.useSyncExternalStore(
         (fn) => directory.store.subscribe(fn),
         () => directory.store.getSnapshot(),
@@ -111,7 +133,6 @@ window.__ModuleLoader__.load({
       }, [directory, onClose]);
       React.useLayoutEffect(() => {
         listRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'center' });
-        pageRef.current?.querySelector('.mcomp-effort[aria-checked="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
       }, []);
 
       const { current, pending } = state;
@@ -151,34 +172,40 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // Effort levels of the current model only, always visible above the list.
-      const currentModel =
-        current === null
-          ? undefined
-          : state.groups.find((g) => g.id === current.provider)?.models.find((m) => m.id === current.model);
-      const efforts = currentModel === undefined ? [] : effortsOf(currentModel);
-      const activeEffort = current?.reasoningEffort ?? currentModel?.reasoning?.defaultEffort;
+      // Effort of the current model as a down/up stepper. Levels are ordered
+      // lowest first, so up moves to the next index. Stepping keeps the page
+      // open; only picking a model or Close dismisses it.
+      const { efforts, activeIndex, selectionAt } = effortStateOf(state);
+      const step = (delta) => {
+        const selection = selectionAt(activeIndex + delta);
+        if (selection !== undefined) onEffort(selection);
+      };
+      const stepButton = (delta, glyph, label) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'mcomp-effort-step',
+            'aria-label': label,
+            disabled: busy || efforts[activeIndex + delta] === undefined,
+            onClick: () => step(delta),
+          },
+          glyph,
+        );
       const effortBar =
         efforts.length === 0
           ? null
           : h(
               'div',
               { className: 'mcomp-efforts', role: 'group', 'aria-label': 'Reasoning effort' },
-              efforts.map((level) =>
-                h(
-                  'button',
-                  {
-                    key: level.key,
-                    type: 'button',
-                    className: 'mcomp-effort',
-                    role: 'menuitemradio',
-                    'aria-checked': activeEffort === level.effort,
-                    disabled: busy,
-                    onClick: () => pick(current.provider, current.model, level.effort),
-                  },
-                  level.label,
-                ),
+              stepButton(-1, '\u25BC', 'Lower reasoning effort'),
+              h(
+                'div',
+                { className: 'mcomp-effort-value', 'aria-live': 'polite' },
+                h('small', null, 'Effort'),
+                activeIndex === -1 ? '\u2014' : efforts[activeIndex].label,
               ),
+              stepButton(1, '\u25B2', 'Raise reasoning effort'),
             );
 
       return h(
@@ -207,6 +234,81 @@ window.__ModuleLoader__.load({
           { className: 'mcomp-foot' },
           effortBar,
           h('button', { type: 'button', className: 'mcomp-close', 'aria-label': 'Close', onClick: onClose }, '\u2715'),
+        ),
+      );
+    }
+
+    // ---- Desktop effort stepper -------------------------------------------
+    // Desktop keeps the stock model popup; this adds "▼ level ▲" beside it in
+    // the composer tool row. Hidden in phone/PWA windows, where the model page
+    // carries the same stepper.
+    const STEPPER_CSS = [
+      '.mcomp-dstep{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 2px;border-radius:999px;color:var(--dsw-alias-label-secondary);font-size:12px;user-select:none}',
+      '.mcomp-dstep button{width:20px;height:20px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font-size:9px;line-height:1;cursor:pointer}',
+      '.mcomp-dstep button:hover:not(:disabled){background:var(--dsw-specific-selector);color:var(--dsw-alias-label-primary)}',
+      '.mcomp-dstep button:disabled{opacity:.35;cursor:default}',
+      '.mcomp-dstep span{min-width:3.5em;text-align:center;white-space:nowrap}',
+      '@media ' + SCOPE + '{.mcomp-dstep{display:none}}',
+    ].join('');
+
+    function makeEffortStepper(modelDirectories) {
+      return function EffortStepper({ sessionId }) {
+        const directory = React.useMemo(() => {
+          try {
+            return modelDirectories.directoryFor(sessionId);
+          } catch {
+            return null;
+          }
+        }, [sessionId]);
+        const state = React.useSyncExternalStore(
+          (fn) => (directory === null ? () => {} : directory.store.subscribe(fn)),
+          () => (directory === null ? null : directory.store.getSnapshot()),
+        );
+        React.useEffect(() => {
+          directory?.load().catch(() => {});
+        }, [directory]);
+        if (state === null) return null;
+        const { efforts, activeIndex, selectionAt } = effortStateOf(state);
+        if (efforts.length < 2) return null;
+        const busy = state.pending !== null;
+        const button = (delta, glyph, label) => {
+          const selection = selectionAt(activeIndex + delta);
+          return h(
+            'button',
+            {
+              type: 'button',
+              'aria-label': label,
+              title: label,
+              disabled: busy || activeIndex === -1 || selection === undefined,
+              onClick: () => directory.select(selection).catch(() => {}),
+            },
+            glyph,
+          );
+        };
+        return h(
+          'div',
+          { className: 'mcomp-dstep', role: 'group', 'aria-label': 'Reasoning effort' },
+          button(-1, '\u25BC', 'Lower reasoning effort'),
+          h('span', { 'aria-live': 'polite' }, activeIndex === -1 ? '\u2014' : efforts[activeIndex].label),
+          button(1, '\u25B2', 'Raise reasoning effort'),
+        );
+      };
+    }
+
+    function installEffortStepper(ctx) {
+      ctx.effect(() => {
+        const style = document.createElement('style');
+        style.dataset.pluginCss = '@local/dsh-mobile-composer/effort-stepper';
+        style.textContent = STEPPER_CSS;
+        document.head.appendChild(style);
+        return () => style.remove();
+      }, 'dsh-mobile-composer: effort stepper styles');
+      ctx.inject(['modelDirectories'], (scope) =>
+        ctx.slots.inject('conversation.input.right', () =>
+          ctx.slots.register(
+            { name: 'conversation.input.right', id: 'mobile-composer-effort-stepper', order: -10, label: 'Reasoning effort' },
+            makeEffortStepper(scope.modelDirectories),
+          ),
         ),
       );
     }
@@ -262,7 +364,11 @@ window.__ModuleLoader__.load({
             keepChatAtEnd(card);
             directory.select(selection).then(() => keepChatAtEnd(card), () => {});
           };
-          root.render(h(ModelPage, { directory, onPick, onClose: () => close(true) }));
+          // Effort steps apply in place; the page stays open for further taps.
+          const onEffort = (selection) => {
+            directory.select(selection).catch(() => {});
+          };
+          root.render(h(ModelPage, { directory, onPick, onEffort, onClose: () => close(true) }));
           return true;
         };
         const onClick = (event) => {
@@ -283,6 +389,6 @@ window.__ModuleLoader__.load({
       });
     }
 
-    return { installModelPage };
+    return { installModelPage, installEffortStepper };
   },
 });
