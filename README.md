@@ -11,7 +11,7 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 - **Model picker:** a full-screen model page with search and a down/up stepper for the current model's reasoning effort. Stepping keeps the page open.
 - **Dictation:** while recording, the stop button sits where the mic was, so a second click on the mic spot stops and transcribes. Cancel takes the + button's place.
 - **Effort stepper (desktop):** a compact `▼ level ▲` control right of the stock model button, in the composer tool row. Click the level to pick any effort from a list.
-- **Composer (desktop):** like the iOS Messages box: the attach (+) button sits outside the box to its left as a round filled button, and the dictation button sits inside the box next to the send button.
+- **Composer (desktop):** like the iOS Messages box: the attach (+) button sits outside the box to its left as a round filled button, and the dictation button sits inside the box next to the send button. While dictating, the cancel and stop buttons take the dictation button's place inside the box, next to the send button.
 - **Chat header:** moved behind a hamburger button, so the transcript gets the full screen.
 - **Sidebar:** opens full screen with a single top bar of icon buttons. Swipe right on the chat to open it and swipe left to close it. Opening it closes the keyboard.
 - **New session:** the top-right button is touch-sized and acts on the first tap, even with the keyboard open. In the sidebar, one tap starts the session and closes the full-screen sidebar. The stock UI left the sidebar open over the new session, so a second tap was needed.

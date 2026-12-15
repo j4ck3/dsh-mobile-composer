@@ -392,10 +392,12 @@ window.__ModuleLoader__.load({
       '.uV2eYG_add svg{width:16px;height:16px}',
       '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
       // Dictation (mic): inside the box, right next to the send button.
-      // Expanded (recording) it returns to the tool row so the capture row
-      // (cancel, waveform, stop) has room as before.
+      // While dictating, the capture row (cancel, waveform, stop) takes the
+      // mic's place in the box, left of the send button, instead of the tool
+      // row below. The text keeps clear of it.
       '.uV2eYG_activity{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 9px);order:1}',
-      '.uV2eYG_activityExpanded{position:static;flex:1 1 auto}',
+      '.uV2eYG_activityExpanded{position:absolute;right:43px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 6px);flex:none;width:260px;max-width:calc(100% - 120px);order:1}',
+      '.uV2eYG_card:has(.uV2eYG_activityExpanded) .uV2eYG_scroll{padding-right:310px}',
       // Dictation: while recording, the stock row is [cancel][waveform][stop]
       // and the + button is hidden. Stop moves next to cancel so it lands where
       // the mic button was, and a second click in the same place stops and
@@ -855,7 +857,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.1
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.2
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
