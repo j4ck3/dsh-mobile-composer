@@ -372,7 +372,7 @@ window.__ModuleLoader__.load({
       '.uV2eYG_card::before{content:"";position:absolute;inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;z-index:-1;border-radius:16px;background:var(--dsw-specific-input-major);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 6px 24px rgba(0,0,0,.18);pointer-events:none}',
       'body:not([data-ds-dark-theme]) .uV2eYG_card::before{box-shadow:0 0 0 1px rgba(0,0,0,.09),0 6px 24px rgba(0,0,0,.06)}',
       '.uV2eYG_cardWorkspaceTrigger::after{inset:0 0 calc(var(--mcd-row) + var(--mcd-gap)) 0;border-radius:16px}',
-      '.uV2eYG_scroll{margin:0;padding:0 80px 0 30px}',
+      '.uV2eYG_scroll{margin:0;padding:0 80px 0 0}',
       '.uV2eYG_input,.uV2eYG_hero .uV2eYG_input{min-height:46px;padding:11px 0 11px 18px}',
       '.uV2eYG_placeholder{inset:11px 0 auto 18px}',
       // Send (and stop) inside the box, bottom right.
@@ -388,7 +388,7 @@ window.__ModuleLoader__.load({
       // Attach (+): inside the box on the left, a round filled button like the
       // iOS iMessage composer. The text scroll keeps room on both sides for
       // the buttons inside the box.
-      '.uV2eYG_add{position:absolute;left:9px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);order:0;width:30px;height:30px;border-radius:999px;background:var(--dsw-specific-selector)}',
+      '.uV2eYG_add{position:absolute;left:-44px;bottom:calc(var(--mcd-row) + var(--mcd-gap) + 8px);order:0;width:30px;height:30px;border-radius:999px;background:var(--dsw-specific-selector)}',
       '.uV2eYG_add svg{width:16px;height:16px}',
       '.uV2eYG_add:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
       // Dictation (mic): inside the box, right next to the send button.
@@ -439,8 +439,12 @@ window.__ModuleLoader__.load({
       // the stock max width) plus the + and mic buttons. The pills show
       // short labels (data-mcd-short, set by the dock effect below); a pill
       // without one is hidden. Their stock detail panels open on hover. A recording widens the mic area, so the dock hides.
-      '.uV2eYG_root{position:relative;--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px))}',
-      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
+      // 44px of room on the left of the box for the attach button, which sits
+      // outside the box (iOS Messages style). The card is centred in the
+      // remaining space, so the dock (pinned to the card's left edge) shifts
+      // by half that difference from the padding (22px).
+      '.uV2eYG_root{position:relative;padding-left:calc(var(--dsh-composer-side-clearance, 16px) + 44px);--mcd-card-w:min(var(--dsh-composer-card-max-width,800px),100% - 2 * var(--dsh-composer-side-clearance,16px) - 44px)}',
+      '.uV2eYG_dock{position:absolute;left:calc(50% - var(--mcd-card-w) / 2 + 22px);bottom:1px;height:var(--mcd-row);max-width:calc(var(--mcd-card-w) - 260px);padding:0;gap:6px 0;flex-wrap:wrap;align-items:center;align-content:flex-start;justify-content:flex-start;overflow:hidden}',
       // In a narrow column (right sidebar open) items that do not fit wrap to
       // a second line, which the fixed height clips, so whole items drop off
       // the end instead of squeezing into each other.
@@ -851,7 +855,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.46.1
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),

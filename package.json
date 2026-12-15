@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-mobile-composer",
-  "version": "2.46.0",
+  "version": "2.46.1",
   "private": true,
   "description": "Simplified, touch-sized message composer for DSH web on phones and installed app windows.",
   "type": "module",
