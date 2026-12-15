@@ -89,14 +89,53 @@ window.__ModuleLoader__.load({
     const useMenu = () => React.useSyncExternalStore(subscribe, () => menu);
 
     const headerTabs = () => [...document.querySelectorAll(TABS)];
-    // Click the stock tab with this label once the session's header is up.
-    const selectView = (label, deadline) => {
-      const tab = headerTabs().find((t) => t.textContent.trim() === label);
-      if (tab) {
-        if (tab.getAttribute('aria-selected') !== 'true') tab.click();
-        return;
+    // Whether the centre column shows this Session yet. Opening another
+    // Session swaps the header only after a render or two; until then the
+    // header still belongs to the previous Session, and clicking its tab
+    // selected the view there, so the new Session opened on Chat. The
+    // composer card carries its Session id (data-mcomp-session, stamped by
+    // client.js); a Session without a composer counts once its sidebar row
+    // is selected and the header has had a moment to follow.
+    const showing = (sessionId, since) => {
+      const card = document.querySelector('.pI_x6G_centerCol .uV2eYG_card[data-mcomp-session]');
+      if (card !== null) return card.getAttribute('data-mcomp-session') === sessionId;
+      const row = document.querySelector('[role="treeitem"][data-mcv-session="' + CSS.escape(sessionId) + '"]');
+      return row !== null && isSelectedRow(row) && performance.now() - since > 400;
+    };
+    // DSH 0.2.2 shows only pinned views as header tabs (often just Chat);
+    // the rest sit in the header's "More conversation views" menu. A view
+    // that is not a tab is picked there, with the menu kept invisible.
+    const MORE_VIEWS = '.pI_x6G_centerCol .wSkVaW_header [aria-label="More conversation views"]';
+    const pickFromMoreViews = async (label) => {
+      const more = document.querySelector(MORE_VIEWS);
+      if (!(more instanceof HTMLElement)) return false;
+      document.documentElement.setAttribute('data-mcv-probing', '');
+      try {
+        more.click();
+        const menu = await waitFor(() => document.querySelector('.wSkVaW_viewsMoreMenu'), 800);
+        const item = menu && [...menu.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent.trim() === label);
+        if (item) item.click();
+        else closeStock();
+        await waitFor(() => document.querySelector('.wSkVaW_viewsMoreMenu') === null, 800);
+        return item != null;
+      } finally {
+        document.documentElement.removeAttribute('data-mcv-probing');
       }
-      if (performance.now() < deadline) requestAnimationFrame(() => selectView(label, deadline));
+    };
+    // Select the view with this label once that Session's header is up.
+    const selectView = (sessionId, label, deadline, since = performance.now()) => {
+      if (showing(sessionId, since)) {
+        const tab = headerTabs().find((t) => t.textContent.trim() === label);
+        if (tab) {
+          if (tab.getAttribute('aria-selected') !== 'true') tab.click();
+          return;
+        }
+        if (document.querySelector(MORE_VIEWS) !== null) {
+          void pickFromMoreViews(label);
+          return;
+        }
+      }
+      if (performance.now() < deadline) requestAnimationFrame(() => selectView(sessionId, label, deadline, since));
     };
     // ---- the row's stock ⋯ menu ---------------------------------------------
     // The ⋯ trigger is hidden by CSS; its menu is opened and read while
@@ -275,7 +314,7 @@ window.__ModuleLoader__.load({
 
         if (state === null) return null;
         const tabs = state.isOpen ? headerTabs() : [];
-        const labels = tabs.length > 0 ? tabs.map((t) => t.textContent.trim()).filter(Boolean) : FALLBACK;
+        const labels = [...new Set([...tabs.map((t) => t.textContent.trim()).filter(Boolean), ...FALLBACK])];
         const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.textContent.trim() ?? null;
         const run = (fn) => () => {
           setMenu(null);
@@ -303,7 +342,7 @@ window.__ModuleLoader__.load({
           entries.push(
             item('view:' + label, glyphFor(label), label, run(() => {
               ensureOpen();
-              requestAnimationFrame(() => selectView(label, performance.now() + 2500));
+              requestAnimationFrame(() => selectView(state.sessionId, label, performance.now() + 5000));
             }), state.isOpen && active === label),
           );
         }
@@ -323,8 +362,13 @@ window.__ModuleLoader__.load({
               }
               ensureOpen();
               // The sidebar acts on the session on screen; wait until it is.
-              const until = performance.now() + 2500;
+              const since = performance.now();
+              const until = since + 5000;
               const tryOpen = () => {
+                if (!showing(state.sessionId, since)) {
+                  if (performance.now() < until) requestAnimationFrame(tryOpen);
+                  return;
+                }
                 try {
                   if (!sidebarRight.isExpanded()) sidebarRight.toggleExpanded();
                 } catch {
@@ -338,8 +382,13 @@ window.__ModuleLoader__.load({
             entries.push(
               item('stats', GLYPHS.stats(), 'Session stats', run(() => {
                 ensureOpen();
-                const until = performance.now() + 2500;
+                const since = performance.now();
+                const until = since + 5000;
                 const tryOpen = () => {
+                  if (!showing(state.sessionId, since)) {
+                    if (performance.now() < until) requestAnimationFrame(tryOpen);
+                    return;
+                  }
                   try {
                     sidebarRight.openTab(STATS_KIND);
                   } catch {
