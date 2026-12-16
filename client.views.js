@@ -54,6 +54,13 @@ window.__ModuleLoader__.load({
       // While the stock menu is opened only to be read or replayed, keep it
       // invisible and out of the way.
       'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important}' +
+      // View rail: one icon button per conversation view, stacked above the
+      // turn navigation strip at the right edge of the chat.
+      '.mcv-rail{position:fixed;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major));box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}' +
+      '.mcv-rail-btn{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}' +
+      '.mcv-rail-btn svg{width:15px;height:15px}' +
+      '.mcv-rail-btn:is(:hover,:focus-visible){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);outline:none}' +
+      '.mcv-rail-btn[aria-pressed="true"]{color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-interactive-bg-hover)}' +
       '@media (prefers-reduced-motion:reduce){.mcv-menu{animation:none}}';
 
     // ---- glyphs (15px, 1.5 stroke, drawn for this plugin) -------------------
@@ -80,6 +87,9 @@ window.__ModuleLoader__.load({
     const FALLBACK = ['Chat', 'Trajectory', 'Benchmarks', 'Context', 'Fleet'];
 
     // ---- menu state ---------------------------------------------------------
+    // The view last picked in this menu or the view rail, so a view reached
+    // through "More" (which is not a header tab) still shows as current.
+    let pickedView = null;
     let menu = null; // { x, y, sessionId, title, isOpen, row }
     const listeners = new Set();
     const setMenu = (next, releaseDelayMs = 0) => {
@@ -318,6 +328,7 @@ window.__ModuleLoader__.load({
           entries.push(
             item('view:' + label, glyphFor(label), label, run(() => {
               ensureOpen();
+              pickedView = { sessionId: state.sessionId, label };
               requestAnimationFrame(() => selectView(state.sessionId, label, performance.now() + 5000));
             }), state.isOpen && active === label),
           );
@@ -418,6 +429,93 @@ window.__ModuleLoader__.load({
         );
       };
 
+    // ---- view rail ----------------------------------------------------------
+    // Chat, Trajectory, Benchmarks, Context, Fleet (and any view another
+    // plugin adds) as icon buttons at the right edge of the open session,
+    // directly above the turn navigation strip (nav.eGxaPq_frame). Without
+    // that strip (short chats, other views) the rail keeps the same right
+    // edge, a little above the middle of the window.
+    const TURN_NAV = '.pI_x6G_centerCol nav.eGxaPq_frame';
+    const CENTER = '.pI_x6G_centerCol';
+    const openSessionId = () => document.querySelector(CENTER + ' [data-mcomp-session]')?.getAttribute('data-mcomp-session') ?? null;
+    const readRail = () => {
+      const sessionId = openSessionId();
+      const center = document.querySelector(CENTER);
+      if (sessionId === null || center === null) return null;
+      const tabs = headerTabs();
+      const labels = [...new Set([...tabs.map((t) => t.textContent.trim()).filter(Boolean), ...FALLBACK])];
+      const selectedTab = tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.textContent.trim() ?? null;
+      const active = pickedView !== null && pickedView.sessionId === sessionId && selectedTab === null ? pickedView.label : selectedTab;
+      const nav = document.querySelector(TURN_NAV);
+      const c = center.getBoundingClientRect();
+      let left;
+      let bottom;
+      if (nav !== null && nav.getBoundingClientRect().height > 0) {
+        const n = nav.getBoundingClientRect();
+        left = n.left + n.width / 2;
+        bottom = window.innerHeight - n.top + 10;
+      } else {
+        left = c.right - 12 - 14;
+        bottom = window.innerHeight * 0.55;
+      }
+      return { sessionId, labels, active, left: Math.round(left), bottom: Math.round(bottom) };
+    };
+    const sameRail = (a, b) =>
+      a === b ||
+      (a !== null && b !== null && a.sessionId === b.sessionId && a.active === b.active && a.left === b.left && a.bottom === b.bottom && a.labels.join('|') === b.labels.join('|'));
+    function ViewRail() {
+      const [rail, setRail] = React.useState(readRail);
+      React.useEffect(() => {
+        let last = rail;
+        const update = () => {
+          const next = readRail();
+          if (!sameRail(last, next)) {
+            last = next;
+            setRail(next);
+          }
+        };
+        const timer = setInterval(update, 400);
+        const observer = new MutationObserver(update);
+        observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-selected', 'data-mcomp-session'] });
+        window.addEventListener('resize', update);
+        return () => {
+          clearInterval(timer);
+          observer.disconnect();
+          window.removeEventListener('resize', update);
+        };
+      }, []);
+      if (rail === null) return null;
+      return h(
+        'div',
+        {
+          className: 'mcv-rail',
+          role: 'toolbar',
+          'aria-label': 'Conversation views',
+          'aria-orientation': 'vertical',
+          style: { left: rail.left + 'px', bottom: rail.bottom + 'px', transform: 'translateX(-50%)' },
+        },
+        rail.labels.map((label) =>
+          h(
+            'button',
+            {
+              key: label,
+              type: 'button',
+              className: 'mcv-rail-btn',
+              title: label,
+              'aria-label': label,
+              'aria-pressed': rail.active === label,
+              onClick: () => {
+                pickedView = { sessionId: rail.sessionId, label };
+                setRail({ ...rail, active: label });
+                selectView(rail.sessionId, label, performance.now() + 5000);
+              },
+            },
+            glyphFor(label),
+          ),
+        ),
+      );
+    }
+
     function installViews(ctx) {
       ctx.effect(() => {
         const style = document.createElement('style');
@@ -450,6 +548,14 @@ window.__ModuleLoader__.load({
             ),
           ),
         'dsh-mobile-composer: session menu',
+      );
+
+      ctx.effect(
+        () =>
+          ctx.slots.inject('shell.overlay', () =>
+            ctx.slots.register({ name: 'shell.overlay', id: 'mobile-composer-view-rail', order: 51, label: 'Conversation views' }, ViewRail),
+          ),
+        'dsh-mobile-composer: view rail',
       );
 
       // Right-click on a session row opens the menu. Gated on the pointer, not
