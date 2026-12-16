@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
       'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important}' +
       // View rail: one icon button per conversation view, stacked above the
       // turn navigation strip at the right edge of the chat.
-      '.mcv-rail{position:fixed;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;background:none;border:0;box-shadow:none}' +
+      '.mcv-rail{position:fixed;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:10px;background:#000;border:0;box-shadow:none}' +
       '.mcv-rail-btn{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:#fff;cursor:pointer}' +
       '.mcv-rail-btn svg{width:15px;height:15px;transition:transform .15s cubic-bezier(.2,.8,.3,1.4)}' +
       '.mcv-rail-btn:is(:hover,:focus-visible) svg{transform:scale(1.35)}' +
