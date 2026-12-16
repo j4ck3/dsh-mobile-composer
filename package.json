@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-mobile-composer",
-  "version": "2.58.0",
+  "version": "2.59.0",
   "private": true,
   "description": "Simplified, touch-sized message composer for DSH web on phones and installed app windows.",
   "type": "module",
@@ -17,10 +17,12 @@
     "./client.stats.js": "./client.stats.js",
     "./client.questions.js": "./client.questions.js",
     "./client.views.js": "./client.views.js",
-    "./client.activity.js": "./client.activity.js"
+    "./client.activity.js": "./client.activity.js",
+    "./client.delete.js": "./client.delete.js"
   },
   "files": [
     "index.js",
+    "session-delete.js",
     "client.js",
     "client.*.js",
     "cordis.patch.yml",

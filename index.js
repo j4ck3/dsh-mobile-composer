@@ -15,6 +15,10 @@
 // composited layers (the drawer sidebar, the right panel, the composer
 // seat), iOS clips that body to the reported window and the composer was
 // cut off at the bottom. The opaque style removes the cause instead.
+//
+// It also mounts the "Delete session" routes (session-delete.js).
+
+import { installSessionDelete } from './session-delete.js';
 
 export const inject = ['webServer'];
 
@@ -39,4 +43,5 @@ export function edgeToEdge(html) {
 
 export function apply(ctx) {
   ctx.effect(() => ctx.webServer.tapIndex(edgeToEdge), 'dsh-mobile-composer: edge-to-edge index');
+  installSessionDelete(ctx);
 }

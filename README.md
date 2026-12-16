@@ -18,6 +18,7 @@ A DeepSeek Harness (DSH) Web UI plugin that makes the harness usable on a phone 
 - **Sidebar:** opens full screen with a single top bar of icon buttons. Swipe right on the chat to open it and swipe left to close it. Opening it closes the keyboard.
 - **New session:** the top-right button is touch-sized and acts on the first tap, even with the keyboard open. In the sidebar, one tap starts the session and closes the full-screen sidebar. The stock UI left the sidebar open over the new session, so a second tap was needed.
 - **Session rows:** one tap opens a session. The archive and menu buttons are always visible instead of appearing on hover.
+- **Delete session (every window):** the session menu (the row's ⋯ button, and the right-click menu) gets "Delete session" below Archive. After a confirmation it removes the conversation from disk: the Host archives it (stopping a running turn), then deletes its directory under `~/.dsh/sessions` (every log generation and the lock file), its projection-cache row and its slot in the workspace. Subagent sessions it started go with it; forks are separate conversations and stay. DSH gives plugins no way to unload a session the server has loaded since it started, so such a session stays in the server's memory until restart: its id is kept in `~/.dsh/storages/mobile-composer-deleted-sessions.json`, the browser hides its row and search results, and the next start removes any file it wrote back on shutdown and clears the entry. The routes are `POST /api/mobile-composer/delete-session` (`{"sessionId": "..."}`) and `GET /api/mobile-composer/deleted-sessions`, on the authenticated `/api` channel.
 - **Search:** sidebar search includes archived sessions while a query is typed, and tapping an archived result unarchives and opens it. Full-text message search is enabled by turning on `session-query-sqlite` in `cordis.patch.yml`.
 - **Question cards:** the whole card scrolls, so a long question never hides the answers.
 - **Session notifications:** a "Notifications" button in the sidebar footer turns on "Session finished" and "Question waiting" notifications. The first fires when a top-level session stops running, the second when a session asks you a question (the question card); both only while the app is in the background or unfocused, and tapping one opens that session. The page does the watching, so it only works while the page is alive: on iOS, that means the app is open or was left recently. It needs HTTPS (or localhost); on iOS it also needs version 16.4 or later and the app added to the home screen. Without a secure context the button does not appear.
@@ -43,9 +44,11 @@ It is designed to run alongside [`@canary-builds/dsh-mobile-ui`](https://github.
 | `client.swipe.js` | Swipe gestures for the sidebar (loaded on demand) |
 | `client.search.js` | Archived-session search behaviour (loaded on demand) |
 | `client.notify.js` | Session-finished notifications and their sidebar toggle (loaded on demand) |
+| `client.delete.js` | "Delete session" menu entry and hiding of deleted sessions that are still loaded (loaded on demand) |
 | `client.activity.js` | Colour-coded Think and tool rows with per-step timers; applies in every window (loaded on demand) |
 | `client.sw.js` | Service worker that shows notifications and opens the session on tap; its scope is the plugin directory, so it controls no DSH page |
-| `index.js` | Empty Host half |
+| `index.js` | Host half: iOS home-screen tags and the delete-session routes |
+| `session-delete.js` | Host side of Delete session: archive, file removal, tombstones and startup cleanup |
 | `cordis.patch.yml` | Bundle patch: mounts the plugin and enables full-text session search |
 | `locale/en.json` | Plugin title and description |
 | `icon.svg` | Plugin icon |
