@@ -963,6 +963,7 @@ window.__ModuleLoader__.load({
         } catch {}
         s.context.close().catch(() => {});
         s.panel.remove();
+        disarmSend(s);
       };
 
       const startLive = () => {
@@ -1006,6 +1007,8 @@ window.__ModuleLoader__.load({
         panel.setAttribute('role', 'status');
         card.appendChild(panel);
         s.panel = panel;
+        s.card = card;
+        armSend(s);
         try {
           s.source = context.createMediaStreamSource(stream);
           s.processor = context.createScriptProcessor(4096, 1, 1);
@@ -1076,7 +1079,7 @@ window.__ModuleLoader__.load({
       // Stop (the check mark): settle the uncommitted tail, write the text into
       // the composer, then dismiss the stock recording without its whole-clip
       // transcription.
-      const finishLive = async (button) => {
+      const finishLive = async (button, send = false) => {
         const s = live;
         if (s === null || s.finishing) return;
         s.finishing = true;
@@ -1097,16 +1100,47 @@ window.__ModuleLoader__.load({
         if (text !== '' && s.actions !== null && s.span !== null) {
           s.actions.insertText(text, s.span);
         }
-        const row = button.closest('[data-voice-activity="recording"]');
+        const row = s.card?.querySelector('[data-voice-activity="recording"]') ?? button.closest('[data-voice-activity="recording"]');
         const cancel = row?.querySelector('button');
         stopLive();
         cancel?.click();
+        // Send straight away: let the composer take the inserted text first.
+        if (send && text !== '' && s.actions !== null) setTimeout(() => s.actions.submit(), 60);
+      };
+
+      // While dictating, the composer's send button sends the dictation: it
+      // finishes the transcript, inserts it and submits, in one tap. The stock
+      // button is disabled while the draft is empty, so it is enabled for the
+      // recording and given back its state when the recording ends.
+      const SEND = '.uV2eYG_primary';
+      const isSend = (button) => /^send/i.test(button.getAttribute('aria-label') ?? '');
+      const armSend = (s) => {
+        const button = s.card?.querySelector(SEND);
+        if (!(button instanceof HTMLButtonElement) || !isSend(button)) return;
+        s.sendButton = button;
+        s.sendWasDisabled = button.disabled;
+        if (button.disabled) button.disabled = false;
+      };
+      const disarmSend = (s) => {
+        const button = s.sendButton;
+        if (button === undefined || !button.isConnected) return;
+        // Restore only what we changed and only while the draft is still empty
+        // (an inserted transcript enables it legitimately).
+        const empty = (s.card?.querySelector('[role="textbox"]')?.textContent ?? '').trim() === '';
+        if (s.sendWasDisabled && empty) button.disabled = true;
       };
 
       const onCaptureClick = (event) => {
         if (live === null || live.finishing) return;
         const target = event.target instanceof Element ? event.target.closest('button') : null;
         if (target === null) return;
+        if (target === live.sendButton && isSend(target)) {
+          if (live.actions === null || live.span === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          void finishLive(target, true);
+          return;
+        }
         if (target.closest('[data-voice-activity="recording"]') === null) return;
         if (target.querySelector('use[href="#dsw-icon-stop-fill-regular"]') === null) return;
         if (live.actions === null || live.span === null) return; // leave it to the stock flow
@@ -1268,7 +1302,7 @@ window.__ModuleLoader__.load({
         require.async('./client.model-page.js').then(
           (m) => {
             m.installModelPage(ctx);
-            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.57.0
+            // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.58.0
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
