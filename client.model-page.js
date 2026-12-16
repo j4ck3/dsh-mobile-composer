@@ -56,12 +56,29 @@ window.__ModuleLoader__.load({
       '.mcomp-setting-value{flex:none;height:26px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:13px;cursor:pointer}',
       '.mcomp-setting-value:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
     ].join('');
-    // Desktop: the same page as a centred dialog instead of full screen.
+    // Desktop: a popover opened at the model button (placed by script: its
+    // bottom edge just above the button, its left edge on the button's), with
+    // search, the effort levels as one-click chips, the model list and the
+    // settings. Escape or a click outside closes it.
     const PAGE_DESKTOP_CSS = [
-      '.mcomp-page{inset:10vh auto auto 50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(520px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 0 0 1px var(--dsw-alias-border-l2),0 24px 70px rgba(0,0,0,.45)}',
-      '.mcomp-model{min-height:26px;font-size:13px}',
-      '.mcomp-model:hover:not([data-selected]){background:var(--dsw-alias-interactive-bg-hover)}',
-      '.mcomp-group{padding-top:8px}',
+      '.mcomp-page.mcomp-pop{inset:auto;width:380px;max-width:calc(100vw - 16px);padding:6px 0 0;border-radius:14px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major));box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 16px 48px rgba(0,0,0,.45);animation:mcomp-pop-in .12s ease-out;transform-origin:bottom left}',
+      '@keyframes mcomp-pop-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}',
+      '.mcomp-pop .mcomp-head,.mcomp-pop .mcomp-foot{display:none}',
+      '.mcomp-pop .mcomp-search{margin:2px 8px 6px;height:32px;font-size:13px;border-radius:8px}',
+      '.mcomp-pop .mcomp-group{padding-top:8px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major))}',
+      '.mcomp-pop .mcomp-list{padding:0 6px 6px}',
+      '.mcomp-model{min-height:28px;font-size:13px}',
+      '.mcomp-model:is(:hover,:focus-visible):not([data-selected]){background:var(--dsw-alias-interactive-bg-hover);outline:none}',
+      '.mcomp-model:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l3)}',
+      '.mcomp-model small{flex:none;color:var(--dsw-alias-label-tertiary);font-size:11px}',
+      '.mcomp-seg{display:flex;align-items:center;gap:4px;margin:0 8px 6px;padding:3px;border-radius:9px;background:var(--dsw-specific-selector)}',
+      '.mcomp-seg-label{flex:none;padding:0 6px 0 5px;color:var(--dsw-alias-label-tertiary);font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}',
+      '.mcomp-seg-btn{flex:1 1 0;min-width:0;height:26px;padding:0 4px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}',
+      '.mcomp-seg-btn:hover:not(:disabled){color:var(--dsw-alias-label-primary)}',
+      '.mcomp-seg-btn[aria-checked="true"]{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.3)}',
+      '.mcomp-pop-settings{flex:none;padding:4px 0 2px;border-top:1px solid var(--dsw-alias-border-l2)}',
+      '.mcomp-pop-settings:empty{display:none}',
+      '.mcomp-pop .mcomp-setting{min-height:32px}',
     ].join('');
 
     // Provider logos for the group headers, matched on the group's id and
@@ -263,7 +280,8 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function ModelPage({ directory, sessionId, hooks, agentTeams, card, onPick, onEffort, onClose }) {
+    function ModelPage({ directory, sessionId, hooks, agentTeams, card, anchor, onPick, onEffort, onClose }) {
+      const pop = anchor != null;
       const state = React.useSyncExternalStore(
         (fn) => directory.store.subscribe(fn),
         () => directory.store.getSnapshot(),
@@ -275,18 +293,42 @@ window.__ModuleLoader__.load({
         directory.load().catch(() => {});
         const onKey = (event) => event.key === 'Escape' && onClose();
         const onDown = (event) => {
-          if (pageRef.current !== null && event.target instanceof Node && !pageRef.current.contains(event.target)) onClose();
+          if (!(event.target instanceof Node) || pageRef.current === null || pageRef.current.contains(event.target)) return;
+          // A press on the model button itself is left to its click, which
+          // toggles the popover.
+          if (anchor?.contains(event.target)) return;
+          onClose();
         };
+        const onResize = () => pop && onClose(false);
         document.addEventListener('keydown', onKey);
         document.addEventListener('pointerdown', onDown, true);
+        window.addEventListener('resize', onResize);
         return () => {
           document.removeEventListener('keydown', onKey);
           document.removeEventListener('pointerdown', onDown, true);
+          window.removeEventListener('resize', onResize);
         };
       }, [directory, onClose]);
+      // Popover: sit on the model button, opening upwards (the composer is at
+      // the bottom), or downwards when there is more room below.
+      const [place, setPlace] = React.useState(null);
+      React.useLayoutEffect(() => {
+        if (!pop) return;
+        const a = anchor.getBoundingClientRect();
+        const width = Math.min(380, window.innerWidth - 16);
+        const left = Math.max(8, Math.min(a.left, window.innerWidth - width - 8));
+        const above = a.top - 8;
+        const below = window.innerHeight - a.bottom - 8;
+        setPlace(
+          above >= below
+            ? { left, bottom: window.innerHeight - a.top + 6, maxHeight: Math.min(560, above - 6) }
+            : { left, top: a.bottom + 6, maxHeight: Math.min(560, below - 6) },
+        );
+      }, [anchor]);
       React.useLayoutEffect(() => {
         listRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'center' });
-      }, []);
+        if (pop) pageRef.current?.querySelector('.mcomp-search')?.focus({ preventScroll: true });
+      }, [place === null]);
 
       const { current, pending } = state;
       const busy = pending !== null;
@@ -325,10 +367,64 @@ window.__ModuleLoader__.load({
         }
       }
 
+      const { efforts, activeIndex, selectionAt } = effortStateOf(state);
+      // Desktop popover: the effort levels of the current model as one row of
+      // chips; one click sets the level and the popover stays open.
+      const effortChips =
+        !pop || efforts.length < 2
+          ? null
+          : h(
+              'div',
+              { className: 'mcomp-seg', role: 'radiogroup', 'aria-label': 'Reasoning effort' },
+              h('span', { className: 'mcomp-seg-label', 'aria-hidden': true }, 'Effort'),
+              efforts.map((level, index) =>
+                h(
+                  'button',
+                  {
+                    key: level.key,
+                    type: 'button',
+                    role: 'radio',
+                    className: 'mcomp-seg-btn',
+                    'aria-checked': index === activeIndex,
+                    title: level.label,
+                    disabled: busy,
+                    onClick: () => {
+                      const selection = selectionAt(index);
+                      if (selection !== undefined && index !== activeIndex) onEffort(selection);
+                    },
+                  },
+                  level.label,
+                ),
+              ),
+            );
+      // Keyboard in the popover: arrows move through the models, Enter in the
+      // search field picks the first match.
+      const models = () => [...(listRef.current?.querySelectorAll('.mcomp-model:not(:disabled)') ?? [])];
+      const onSearchKey = (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          models()[0]?.focus();
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          models()[0]?.click();
+        }
+      };
+      const onListKey = (event) => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const list = models();
+        const at = list.indexOf(document.activeElement);
+        if (at === -1) return;
+        event.preventDefault();
+        if (event.key === 'ArrowUp' && at === 0) {
+          pageRef.current?.querySelector('.mcomp-search')?.focus();
+          return;
+        }
+        list[Math.min(list.length - 1, Math.max(0, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+      };
+
       // Effort of the current model as a down/up stepper. Levels are ordered
       // lowest first, so up moves to the next index. Stepping keeps the page
       // open; only picking a model or Close dismisses it.
-      const { efforts, activeIndex, selectionAt } = effortStateOf(state);
       const step = (delta) => {
         const selection = selectionAt(activeIndex + delta);
         if (selection !== undefined) onEffort(selection);
@@ -363,12 +459,25 @@ window.__ModuleLoader__.load({
               stepButton(1, '\u25B2', 'Raise reasoning effort'),
             );
 
+      const settings = [h(TeamSetting, { key: 'team', sessionId, hooks, agentTeams }), h(AccessSetting, { key: 'access', card, onClose })];
       return h(
         'div',
-        { ref: pageRef, className: 'mcomp-page', role: 'dialog', 'aria-modal': true, 'aria-label': 'Model' },
+        {
+          ref: pageRef,
+          className: pop ? 'mcomp-page mcomp-pop' : 'mcomp-page',
+          role: 'dialog',
+          'aria-modal': !pop,
+          'aria-label': 'Model',
+          style: pop
+            ? place === null
+              ? { left: 0, bottom: 0, visibility: 'hidden' }
+              : { left: place.left + 'px', ...(place.bottom === undefined ? { top: place.top + 'px' } : { bottom: place.bottom + 'px' }), maxHeight: place.maxHeight + 'px' }
+            : undefined,
+        },
         h('div', { className: 'mcomp-head' }, h('div', { className: 'mcomp-page-title' }, 'Model')),
-        // Never auto-focused: the keyboard stays down until the field is tapped.
-        total > 6
+        // Phone: never auto-focused, so the keyboard stays down until the field
+        // is tapped. Desktop popover: always shown and focused.
+        pop || total > 6
           ? h('input', {
               className: 'mcomp-search',
               type: 'search',
@@ -376,15 +485,17 @@ window.__ModuleLoader__.load({
               'aria-label': 'Search models',
               value: query,
               onChange: (event) => setQuery(event.target.value),
+              onKeyDown: pop ? onSearchKey : undefined,
             })
           : null,
+        effortChips,
         state.error === null ? null : h('div', { className: 'mcomp-error', role: 'alert' }, state.error),
         ...state.failures.map((f) => h('div', { key: 'f:' + f.id, className: 'mcomp-error' }, f.name + ' failed to load: ' + f.message)),
-        h(TeamSetting, { sessionId, hooks, agentTeams }),
-        h(AccessSetting, { card, onClose }),
+        pop ? null : settings,
         total === 0 ? h('div', { className: 'mcomp-note' }, state.status === 'loading' ? 'Loading models\u2026' : 'No models available.') : null,
-        h('div', { ref: listRef, className: 'mcomp-list', role: 'menu' }, rows),
+        h('div', { ref: listRef, className: 'mcomp-list', role: 'menu', onKeyDown: pop ? onListKey : undefined }, rows),
         total > 0 && rows.length === 0 ? h('div', { className: 'mcomp-note' }, 'No matching models.') : null,
+        pop ? h('div', { className: 'mcomp-pop-settings' }, settings) : null,
         // Bottom bar within thumb reach: current model's effort levels, then Close.
         h(
           'div',
@@ -649,6 +760,11 @@ window.__ModuleLoader__.load({
           if (refocus) focusComposer(card);
         };
         const open = (trigger) => {
+          // Desktop: a second click on the button closes the popover.
+          if (host !== null && host.anchor === trigger) {
+            close(true);
+            return true;
+          }
           const card = trigger.closest('.uV2eYG_card');
           const sessionId = card?.getAttribute(SESSION_ATTR);
           if (!sessionId) return false;
@@ -669,7 +785,8 @@ window.__ModuleLoader__.load({
           node.dataset.mcompModelPage = '';
           document.body.appendChild(node);
           const root = ReactDOMClient.createRoot(node);
-          host = { root, node, card };
+          const anchor = window.matchMedia(DESKTOP).matches ? trigger : null;
+          host = { root, node, card, anchor };
           const onPick = (selection) => {
             // Focus inside the tap so iOS raises the keyboard for the composer.
             focusComposer(card);
@@ -689,6 +806,7 @@ window.__ModuleLoader__.load({
               hooks: sessionHooks.get(sessionId) ?? null,
               agentTeams: ctx.get('remote.agentTeams') ?? null,
               card,
+              anchor,
               onPick,
               onEffort,
               onClose: (refocus = true) => close(refocus),
