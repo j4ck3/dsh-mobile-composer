@@ -82,7 +82,8 @@ window.__ModuleLoader__.load({
     // ---- menu state ---------------------------------------------------------
     let menu = null; // { x, y, sessionId, title, isOpen, row }
     const listeners = new Set();
-    const setMenu = (next) => {
+    const setMenu = (next, releaseDelayMs = 0) => {
+      if (next === null) releaseResolution(releaseDelayMs);
       menu = next;
       for (const fn of listeners) fn();
     };
@@ -141,16 +142,8 @@ window.__ModuleLoader__.load({
       }
       if (performance.now() < deadline) requestAnimationFrame(() => selectView(sessionId, label, deadline, since));
     };
-    // ---- the row's stock ⋯ menu ---------------------------------------------
-    // The ⋯ trigger is hidden by CSS; its menu is opened and read while
-    // invisible (html[data-mcv-probing] hides the stock menu surface), so the
-    // entries are whatever the stock menu offers for that row right now.
-    // DSH 0.2.2 puts the ⋯ button straight in rowActions; older builds wrap it
-    // in a span.
-    const ROW_TRIGGER =
-      '[class*="rowActions"] > button[data-context-menu-trigger], [class*="rowActions"] > span > button[aria-haspopup], [class*="rowActions"] > span > button';
-    const STOCK_MENU = '[role="menu"]:not(.mcv-menu)';
-    const triggerOf = (row) => row?.querySelector(ROW_TRIGGER) ?? null;
+    // Small helpers for the views "More" menu, which is still driven while
+    // hidden (html[data-mcv-probing] hides the stock menu surface).
     const waitFor = (test, ms) =>
       new Promise((resolve) => {
         const until = performance.now() + ms;
@@ -162,80 +155,59 @@ window.__ModuleLoader__.load({
         tick();
       });
     const closeStock = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    const readRowActionsNow = async (row) => {
-      const trigger = triggerOf(row);
-      if (trigger === null) return [];
-      document.documentElement.setAttribute('data-mcv-probing', '');
+
+    // ---- the row's own session actions --------------------------------------
+    // Pin, rename, fork, copy id, archive and delete come from the stock
+    // context-menu registry (ctx.contextMenus.resolve), the same source the
+    // row's ⋯ menu renders, so this menu shows them without opening any
+    // other menu. Picking one runs it through resolution.select().
+    //
+    // Up to 2.59.1 they were read by opening the hidden ⋯ menu and replaying
+    // clicks on it. That menu did not always close again, and then showed
+    // as a second, smaller menu beside this one.
+    let resolution = null;
+    let unwatch = () => {};
+    const releaseResolution = (delayMs = 0) => {
+      unwatch();
+      unwatch = () => {};
+      const owned = resolution;
+      resolution = null;
+      if (owned === null) return;
+      // A picked action may still be running; let it finish before the
+      // occurrence is disposed.
+      if (delayMs > 0) setTimeout(() => owned.dispose(), delayMs);
+      else owned.dispose();
+    };
+    const openActions = (menus, opened) => {
+      releaseResolution();
+      if (menus === undefined || !opened.sessionId) return;
       try {
-        trigger.click();
-        const stock = await waitFor(() => document.querySelector(STOCK_MENU), 600);
-        if (stock === null) return [];
-        const actions = [...stock.querySelectorAll('[role="menuitem"]')]
-          .filter((m) => m.getAttribute('aria-disabled') !== 'true' && !m.disabled)
-          .map((m) => ({ label: m.textContent.trim(), icon: m.querySelector('svg')?.outerHTML ?? '' }))
-          .filter((a) => a.label !== '');
-        closeStock();
-        await waitFor(() => document.querySelector(STOCK_MENU) === null, 800);
-        return actions;
-      } finally {
-        document.documentElement.removeAttribute('data-mcv-probing');
-      }
-    };
-    // Runs one of the row's stock actions.
-    //
-    // Direct path first: the row carries its own quick-action buttons (pin,
-    // archive) in rowActions, hidden by CSS but still mounted, labelled with
-    // the same text as the menu entry ("Pin session", "Archive session").
-    // Clicking that button runs the action without opening any menu, so
-    // nothing can flash on screen.
-    //
-    // Fallback (rename, fork, copy id): replay the entry through the stock ⋯
-    // menu while it is hidden. The menu stays hidden until it has fully left
-    // the DOM; removing the probing mark right after the click let the
-    // closing menu paint for a frame or two, which showed as a menu that
-    // flashed and vanished.
-    const directActionOf = (row, label) =>
-      [...row.querySelectorAll('[class*="rowActions"] button[aria-label]')].find(
-        (b) => !b.hasAttribute('data-context-menu-trigger') && b.getAttribute('aria-label').trim() === label,
-      ) ?? null;
-    let probing = Promise.resolve();
-    const invokeRowAction = (row, label) => {
-      // Serialise with any read still in flight, so two probes never share
-      // the hidden stock menu.
-      probing = probing.then(() => runRowAction(row, label)).catch((error) => {
-        console.error('[dsh-mobile-composer] session action failed', error);
-      });
-      return probing;
-    };
-    const readRowActions = (row) => {
-      const read = probing.then(() => readRowActionsNow(row));
-      probing = read.catch(() => {});
-      return read;
-    };
-    const runRowAction = async (row, label) => {
-      if (!row?.isConnected) return;
-      const direct = directActionOf(row, label);
-      if (direct !== null) {
-        direct.click();
+        resolution = menus.resolve({ kind: 'session', value: { sessionId: opened.sessionId, displayTitle: opened.title } });
+      } catch (error) {
+        console.error('[dsh-mobile-composer] resolving the session actions failed', error);
         return;
       }
-      const trigger = triggerOf(row);
-      if (trigger === null) return;
-      document.documentElement.setAttribute('data-mcv-probing', '');
-      try {
-        trigger.click();
-        const stock = await waitFor(() => document.querySelector(STOCK_MENU), 600);
-        if (stock === null) return;
-        const target = [...stock.querySelectorAll('[role="menuitem"]')].find((m) => m.textContent.trim() === label);
-        if (target) target.click();
-        else closeStock();
-        // Keep it hidden until the stock menu (and any exit animation) is gone.
-        if ((await waitFor(() => document.querySelector(STOCK_MENU) === null, 800)) === null) closeStock();
-        await waitFor(() => document.querySelector(STOCK_MENU) === null, 400);
-      } finally {
-        document.documentElement.removeAttribute('data-mcv-probing');
-      }
+      const owned = resolution;
+      const publish = () => {
+        if (resolution !== owned || menu === null || menu.opening !== opened.opening) return;
+        const actions = owned.source.getSnapshot() ?? [];
+        setMenu({ ...menu, actions: actions.filter((action) => !action.disabled) });
+      };
+      unwatch = owned.source.subscribe?.(publish) ?? (() => {});
+      publish();
+      owned.ready?.then(publish, () => {});
     };
+    const SESSION_GLYPHS = {
+      'workspace.pin': () => glyph('M9.5 2.5l4 4-2 .5-2.5 2.5.5 3-1 1-3-3-3.5 3.5', 'M5.5 8.5l-1-1 1-1 3-.5 2.5-2.5.5-2'),
+      'workspace.unpin': () => glyph('M9.5 2.5l4 4-2 .5-2.5 2.5.5 3-1 1-3-3-3.5 3.5', 'M2.5 2.5l11 11'),
+      'workspace.rename': () => glyph('M10.5 2.5l3 3-7.5 7.5H3v-3z', 'M9 4l3 3'),
+      'workspace.fork': () => glyph('M5 3v10', 'M5 9c0-2.5 6-1.5 6-4.5V3', 'M3.5 4.5 5 3l1.5 1.5', 'M9.5 4.5 11 3l1.5 1.5'),
+      'workspace.copy': () => glyph('M5.5 5.5h7v8h-7z', 'M3.5 10.5v-8h7'),
+      'workspace.archive': () => glyph('M2.5 3.5h11v3h-11z', 'M3.5 6.5v6h9v-6', 'M6.5 9h3'),
+      'workspace.unarchive': () => glyph('M2.5 3.5h11v3h-11z', 'M3.5 6.5v6h9v-6', 'M8 12V8.5M6.5 10 8 8.5 9.5 10'),
+      'workspace.delete': () => glyph('M2.5 4.5h11', 'M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5', 'M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6', 'M6.75 7v4.5M9.25 7v4.5'),
+    };
+    const sessionGlyph = (icon) => (SESSION_GLYPHS[icon?.key] ?? GLYPHS.generic)();
 
     const isSelectedRow = (row) => row.getAttribute('aria-selected') === 'true' || /(^|\s)\S*_selected(\s|$)/.test(row.className);
 
@@ -404,33 +376,32 @@ window.__ModuleLoader__.load({
             );
           }
         }
-        // The row's own ⋯ menu entries (pin, rename, fork, archive, copy id),
-        // read from the stock menu right after this one opened. Each one
-        // replays its click on the stock item, so the stock action runs
-        // unchanged.
-        // "Delete session" (client.delete.js) is this menu's own entry, not a
-        // copy of the stock one: it is there from the first frame, whether or
-        // not the stock ⋯ menu could be read.
-        const deleteSession = window.__mcdDeleteSession;
-        const stockActions = (state.actions ?? []).filter((action) => typeof deleteSession !== 'function' || action.label !== 'Delete session');
-        if (stockActions.length > 0) {
+        // The row's own session actions (pin, rename, fork, copy id, archive,
+        // delete), resolved from the stock registry when this menu opened.
+        const actions = state.actions ?? [];
+        if (actions.length > 0) {
           entries.push(h('div', { key: 'sep2', className: 'mcv-sep', role: 'separator' }));
-          stockActions.forEach((action, i) => {
+          actions.forEach((action, i) => {
+            if (i > 0 && action.separatorBefore) entries.push(h('div', { key: 'sep-a' + i, className: 'mcv-sep', role: 'separator' }));
             entries.push(
               item(
-                'row:' + i,
-                h('span', { className: 'mcv-stock-icon', 'aria-hidden': true, dangerouslySetInnerHTML: { __html: action.icon } }),
+                'row:' + action.id,
+                sessionGlyph(action.icon),
                 action.label,
-                run(() => invokeRowAction(state.row, action.label)),
+                () => {
+                  const owned = resolution;
+                  try {
+                    owned?.select(action.id);
+                  } catch (error) {
+                    console.error('[dsh-mobile-composer] session action failed', error);
+                  }
+                  setMenu(null, 30_000);
+                },
+                false,
+                action.danger === true,
               ),
             );
           });
-        }
-        if (typeof deleteSession === 'function' && state.sessionId) {
-          entries.push(h('div', { key: 'sep3', className: 'mcv-sep', role: 'separator' }));
-          entries.push(
-            item('delete', GLYPHS.trash(), 'Delete session', run(() => deleteSession(state.sessionId, state.title)), false, true),
-          );
         }
 
         return h(
@@ -468,6 +439,7 @@ window.__ModuleLoader__.load({
       );
 
       const sidebarRight = ctx.get('sidebarRight');
+      const menus = ctx.get('contextMenus');
       const hasStats = () => document.documentElement.hasAttribute('data-mcd-stats');
       ctx.effect(
         () =>
@@ -514,19 +486,16 @@ window.__ModuleLoader__.load({
             isOpen: isSelectedRow(row),
             row,
           };
-          // Open at once with the views; the row's own entries are read from
-          // its stock ⋯ menu right after and added while this same menu is
-          // still the one showing. A failed read only leaves them out.
-          const opened = { ...base, actions: [] };
+          // One menu only: close the shared stock popup if it is up, then
+          // open this one with the views and the row's own actions.
+          try {
+            menus?.close();
+          } catch {
+            // nothing open
+          }
+          const opened = { ...base, actions: [], opening: Symbol('opening') };
           setMenu(opened);
-          readRowActions(row).then(
-            (actions) => {
-              if (menu !== null && menu.row === row && menu.x === opened.x && menu.y === opened.y && actions.length > 0) {
-                setMenu({ ...menu, actions });
-              }
-            },
-            (error) => console.error('[dsh-mobile-composer] reading the session actions failed', error),
-          );
+          openActions(menus, opened);
         };
         // Capture phase: since DSH 0.2.2 the stock row menu handles the
         // contextmenu event on the row and stops it there, so a bubbling
