@@ -56,11 +56,13 @@ window.__ModuleLoader__.load({
       'html[data-mcv-probing] [role="menu"]:not(.mcv-menu){opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important}' +
       // View rail: one icon button per conversation view, stacked above the
       // turn navigation strip at the right edge of the chat.
-      '.mcv-rail{position:fixed;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major));box-shadow:0 0 0 .5px var(--dsw-alias-border-l2)}' +
-      '.mcv-rail-btn{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}' +
-      '.mcv-rail-btn svg{width:15px;height:15px}' +
-      '.mcv-rail-btn:is(:hover,:focus-visible){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);outline:none}' +
-      '.mcv-rail-btn[aria-pressed="true"]{color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-interactive-bg-hover)}' +
+      '.mcv-rail{position:fixed;z-index:30;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;background:none;border:0;box-shadow:none}' +
+      '.mcv-rail-btn{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:#fff;cursor:pointer}' +
+      '.mcv-rail-btn svg{width:15px;height:15px;transition:transform .15s cubic-bezier(.2,.8,.3,1.4)}' +
+      '.mcv-rail-btn:is(:hover,:focus-visible) svg{transform:scale(1.35)}' +
+      '@media (prefers-reduced-motion:reduce){.mcv-rail-btn svg{transition:none}}' +
+      '.mcv-rail-btn:is(:hover,:focus-visible){background:var(--dsw-alias-interactive-bg-hover);color:#fff;outline:none}' +
+      '.mcv-rail-btn[aria-pressed="true"]{color:#fff;background:var(--dsw-alias-interactive-bg-hover)}' +
       '@media (prefers-reduced-motion:reduce){.mcv-menu{animation:none}}';
 
     // ---- glyphs (15px, 1.5 stroke, drawn for this plugin) -------------------

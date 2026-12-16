@@ -1316,7 +1316,7 @@ window.__ModuleLoader__.load({
         require.async('./client.activity.js').then((m) => m.installActivity(ctx), (e) => console.error('[dsh-mobile-composer] activity rows failed to load', e));
         // Every window: "Delete session" in the session menu, removing its files on the Host. v2.59.0; v2.59.2 right-click menu reads session actions from ctx.contextMenus (one menu)
         require.async('./client.delete.js').then((m) => m.installDelete(ctx), (e) => console.error('[dsh-mobile-composer] delete session failed to load', e));
-        // Right-click session menu (any window used with a mouse). v2.36.1; v2.60.0 adds the view icon rail above the turn navigation
+        // Right-click session menu (any window used with a mouse). v2.36.1; v2.60.0 adds the view icon rail above the turn navigation; v2.60.1 plain white rail icons that grow on hover
         // Session menu (v2.54.1 waits for the target Session and opens views from More views): v2.42.1 runs pin/archive through the row's own buttons
         // and keeps the replayed stock ⋯ menu hidden until it has closed.
         if (DESKTOP_LAYOUT_ON) require.async('./client.views.js').then((m) => m.installViews(ctx), (e) => console.error('[dsh-mobile-composer] session menu failed to load', e));
