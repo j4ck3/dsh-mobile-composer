@@ -61,11 +61,11 @@ window.__ModuleLoader__.load({
     // search, the effort levels as one-click chips, the model list and the
     // settings. Escape or a click outside closes it.
     const PAGE_DESKTOP_CSS = [
-      '.mcomp-page.mcomp-pop{inset:auto;width:380px;max-width:calc(100vw - 16px);padding:6px 0 0;border-radius:14px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major));box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 16px 48px rgba(0,0,0,.45);animation:mcomp-pop-in .12s ease-out;transform-origin:bottom left}',
+      '.mcomp-page.mcomp-pop{inset:auto;width:380px;max-width:calc(100vw - 16px);padding:6px 0 0;border-radius:14px;background:#000;box-shadow:0 0 0 .5px var(--dsw-alias-border-l2),0 16px 48px rgba(0,0,0,.45);animation:mcomp-pop-in .12s ease-out;transform-origin:bottom left}',
       '@keyframes mcomp-pop-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}',
       '.mcomp-pop .mcomp-head,.mcomp-pop .mcomp-foot{display:none}',
       '.mcomp-pop .mcomp-search{margin:2px 8px 6px;height:32px;font-size:13px;border-radius:8px}',
-      '.mcomp-pop .mcomp-group{padding-top:8px;background:var(--dsw-specific-menu,var(--dsw-specific-input-major))}',
+      '.mcomp-pop .mcomp-group{padding-top:8px;background:#000}',
       '.mcomp-pop .mcomp-list{padding:0 6px 6px}',
       '.mcomp-model{min-height:28px;font-size:13px}',
       '.mcomp-model:is(:hover,:focus-visible):not([data-selected]){background:var(--dsw-alias-interactive-bg-hover);outline:none}',

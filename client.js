@@ -1303,7 +1303,7 @@ window.__ModuleLoader__.load({
           (m) => {
             m.installModelPage(ctx);
             // Desktop: ▼ effort ▲ right of the stock model button, which drops its own effort label; the level opens an effort list (larger controls). v2.58.0
-            // Desktop: the model button opens a popover at the button (search, effort chips, models, settings). v2.61.0
+            // Desktop: the model button opens a popover at the button (search, effort chips, models, settings). v2.61.0; v2.61.1 black popover
             m.installEffortStepper(ctx);
           },
           (e) => console.error('[dsh-mobile-composer] model page failed to load', e),
