@@ -4,8 +4,8 @@
 // another client*.js file.
 //
 // The entry sits last in the row's ⋯ menu, after Archive, through the stock
-// context-menu registry (ctx.contextMenus), so the right-click session menu of
-// client.views.js picks it up too. After a confirmation it posts the id to the
+// context-menu registry (ctx.contextMenus). The right-click session menu of
+// client.views.js shows its own entry, which calls window.__mcdDeleteSession. After a confirmation it posts the id to the
 // Host route in session-delete.js, which archives the Session, then removes
 // its files.
 //
@@ -152,6 +152,15 @@ window.__ModuleLoader__.load({
           ),
         'dsh-mobile-composer: delete row stamp',
       );
+
+      // The right-click session menu of client.views.js calls this directly.
+      ctx.effect(() => {
+        const run = (sessionId, title) => deleteSession(ctx, sessionId, title);
+        window.__mcdDeleteSession = run;
+        return () => {
+          if (window.__mcdDeleteSession === run) delete window.__mcdDeleteSession;
+        };
+      }, 'dsh-mobile-composer: delete for the session menu');
 
       const menus = ctx.get('contextMenus');
       if (menus === undefined) {

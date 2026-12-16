@@ -1314,7 +1314,7 @@ window.__ModuleLoader__.load({
         require.async('./client.questions.js').then((m) => m.installQuestions(ctx), (e) => console.error('[dsh-mobile-composer] question list failed to load', e));
         // Every window: colour-coded Think and tool rows with a timer per step. v2.41.0
         require.async('./client.activity.js').then((m) => m.installActivity(ctx), (e) => console.error('[dsh-mobile-composer] activity rows failed to load', e));
-        // Every window: "Delete session" in the session menu, removing its files on the Host. v2.59.0
+        // Every window: "Delete session" in the session menu, removing its files on the Host. v2.59.0; v2.59.1 gives the right-click menu its own entry
         require.async('./client.delete.js').then((m) => m.installDelete(ctx), (e) => console.error('[dsh-mobile-composer] delete session failed to load', e));
         // Right-click session menu (any window used with a mouse). v2.36.1
         // Session menu (v2.54.1 waits for the target Session and opens views from More views): v2.42.1 runs pin/archive through the row's own buttons

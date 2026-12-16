@@ -41,6 +41,9 @@ window.__ModuleLoader__.load({
       '.mcv-item[aria-current="true"]{color:var(--dsw-alias-state-business-primary)}' +
       '.mcv-item[aria-current="true"] svg{color:currentColor}' +
       '.mcv-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.mcv-item[data-danger]{color:var(--dsw-alias-state-error-primary,#f06464)}' +
+      '.mcv-item[data-danger] svg{color:currentColor}' +
+      '.mcv-item[data-danger]:is(:hover,:focus-visible){background:var(--dsw-alias-interactive-bg-hover-danger,var(--dsw-alias-interactive-bg-hover))}' +
       '.mcv-check{flex:none;color:var(--dsw-alias-state-business-primary);font-size:12px}' +
       '.mcv-stock-icon{display:grid;place-items:center;flex:none;width:15px;height:15px;color:var(--dsw-alias-label-secondary)}' +
       '.mcv-stock-icon svg{width:15px;height:15px}' +
@@ -70,6 +73,7 @@ window.__ModuleLoader__.load({
       sidebar: () => glyph('M2.5 3.5h11v9h-11z', 'M10 3.5v9'),
       stats: () => glyph('M2.5 8h2l1.5-4 2.5 8 1.5-4h3.5'),
       more: () => glyph('M4 8h.01M8 8h.01M12 8h.01'),
+      trash: () => glyph('M2.5 4.5h11', 'M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5', 'M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6', 'M6.75 7v4.5M9.25 7v4.5'),
     };
     const glyphFor = (label) => (GLYPHS[label.trim().toLowerCase()] ?? GLYPHS.generic)();
     // Labels to offer before any session has been opened in this page.
@@ -327,10 +331,10 @@ window.__ModuleLoader__.load({
         const ensureOpen = () => {
           if (!state.isOpen) openSession(state.sessionId);
         };
-        const item = (key, icon, label, onClick, current = false) =>
+        const item = (key, icon, label, onClick, current = false, danger = false) =>
           h(
             'button',
-            { key, type: 'button', role: 'menuitem', className: 'mcv-item', 'aria-current': current, onClick },
+            { key, type: 'button', role: 'menuitem', className: 'mcv-item', 'aria-current': current, 'data-danger': danger || undefined, onClick },
             icon,
             h('span', { className: 'mcv-item-label' }, label),
             current && h('span', { className: 'mcv-check', 'aria-hidden': true }, '●'),
@@ -404,9 +408,14 @@ window.__ModuleLoader__.load({
         // read from the stock menu right after this one opened. Each one
         // replays its click on the stock item, so the stock action runs
         // unchanged.
-        if ((state.actions ?? []).length > 0) {
+        // "Delete session" (client.delete.js) is this menu's own entry, not a
+        // copy of the stock one: it is there from the first frame, whether or
+        // not the stock ⋯ menu could be read.
+        const deleteSession = window.__mcdDeleteSession;
+        const stockActions = (state.actions ?? []).filter((action) => typeof deleteSession !== 'function' || action.label !== 'Delete session');
+        if (stockActions.length > 0) {
           entries.push(h('div', { key: 'sep2', className: 'mcv-sep', role: 'separator' }));
-          state.actions.forEach((action, i) => {
+          stockActions.forEach((action, i) => {
             entries.push(
               item(
                 'row:' + i,
@@ -416,6 +425,12 @@ window.__ModuleLoader__.load({
               ),
             );
           });
+        }
+        if (typeof deleteSession === 'function' && state.sessionId) {
+          entries.push(h('div', { key: 'sep3', className: 'mcv-sep', role: 'separator' }));
+          entries.push(
+            item('delete', GLYPHS.trash(), 'Delete session', run(() => deleteSession(state.sessionId, state.title)), false, true),
+          );
         }
 
         return h(
